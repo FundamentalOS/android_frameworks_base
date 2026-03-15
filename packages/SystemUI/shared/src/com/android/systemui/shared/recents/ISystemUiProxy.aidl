@@ -198,6 +198,7 @@ interface ISystemUiProxy {
     oneway void onKeyEvent(int keycode, int displayId) = 60;
 
     /**
+    /**
      * Notifies SystemUI that Overview is shown in the given display.
      */
     oneway void onOverviewShown(int displayId) = 61;
@@ -207,5 +208,10 @@ interface ISystemUiProxy {
      */
     oneway void onOverviewHidden(int displayId) = 62;
 
-    // Next id = 63
+    /**
+     * Notifies SystemUI of a double tap to sleep event.
+     */
+    oneway void onSleepEvent(in MotionEvent event) = 63;
+
+    // Next id = 64
 }
