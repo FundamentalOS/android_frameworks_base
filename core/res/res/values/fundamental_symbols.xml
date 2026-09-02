@@ -16,4 +16,5 @@
 -->
 <resources>
   <java-symbol type="bool" name="config_dsds_allow_data_all_slots" />
+  <java-symbol type="bool" name="config_force_nr_sa_allowed" />
 </resources>
