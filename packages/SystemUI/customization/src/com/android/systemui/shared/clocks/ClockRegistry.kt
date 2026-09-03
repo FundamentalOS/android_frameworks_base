@@ -67,6 +67,7 @@ private val KNOWN_PLUGINS =
         "com.android.systemui.clocks.numoverlap" to
             listOf(ClockMetadata("DIGITAL_CLOCK_NUMBEROVERLAP")),
         "com.android.systemui.clocks.weather" to listOf(ClockMetadata("DIGITAL_CLOCK_WEATHER")),
+        "com.android.systemui.clocks.words" to listOf(ClockMetadata("DIGITAL_CLOCK_WORDS")),
     )
 private val TRACE_CLOCK_CHANGE = "LOCKSCREEN_CLOCK_CHANGE"
 private val TRACE_STYLE_CHANGE = "LOCKSCREEN_CLOCK_STYLE_CHANGE"
