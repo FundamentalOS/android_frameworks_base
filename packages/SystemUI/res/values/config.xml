@@ -1145,6 +1145,11 @@
     <!-- Whether to enable "Sign out" button on keyguard's status bar  -->
     <bool name="config_enableSignOutButtonOnKeyguardStatusBar">false</bool>
 
+    <!-- Whether the carrier text on keyguard's status bar shows only the carrier of the
+         subscription selected for mobile data when more than one SIM is active. When false,
+         the carriers of all active subscriptions are shown. -->
+    <bool name="config_keyguardCarrierTextDataSubscriptionOnly">false</bool>
+
     <!-- Package name for the growth app. -->
     <string name="config_growthAppPackageName" translatable="false" />
     <!-- Class name for the growth app's receiver. -->

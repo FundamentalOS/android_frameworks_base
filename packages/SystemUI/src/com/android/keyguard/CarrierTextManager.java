@@ -30,6 +30,7 @@ import android.content.res.Resources;
 import android.os.Trace;
 import android.telephony.ServiceState;
 import android.telephony.SubscriptionInfo;
+import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyCallback.ActiveDataSubscriptionIdListener;
 import android.telephony.TelephonyManager;
 import android.text.TextUtils;
@@ -78,6 +79,7 @@ public class CarrierTextManager {
     private boolean mTelephonyCapable;
     private final boolean mShowMissingSim;
     private final boolean mShowAirplaneMode;
+    private final boolean mShowDataSubscriptionOnly;
     private final AtomicBoolean mNetworkSupported = new AtomicBoolean();
     @VisibleForTesting
     protected KeyguardUpdateMonitor mKeyguardUpdateMonitor;
@@ -190,6 +192,7 @@ public class CarrierTextManager {
             CharSequence separator,
             boolean showAirplaneMode,
             boolean showMissingSim,
+            boolean showDataSubscriptionOnly,
             WifiRepository wifiRepository,
             DeviceBasedSatelliteViewModel deviceBasedSatelliteViewModel,
             JavaAdapter javaAdapter,
@@ -208,6 +211,7 @@ public class CarrierTextManager {
 
         mShowAirplaneMode = showAirplaneMode;
         mShowMissingSim = showMissingSim;
+        mShowDataSubscriptionOnly = showDataSubscriptionOnly;
         mWifiRepository = wifiRepository;
         mDeviceBasedSatelliteViewModel = deviceBasedSatelliteViewModel;
         mJavaAdapter = javaAdapter;
@@ -341,6 +345,30 @@ public class CarrierTextManager {
         return mKeyguardUpdateMonitor.getFilteredSubscriptionInfo();
     }
 
+    /**
+     * Keeps only the subscription selected for mobile data when the carrier text is configured
+     * to show the data SIM alone and more than one subscription is active. Falls back to the
+     * full list when no active subscription is the default data subscription, e.g. no data SIM
+     * has been chosen yet.
+     */
+    private List<SubscriptionInfo> filterToDataSubscription(List<SubscriptionInfo> subs) {
+        if (!mShowDataSubscriptionOnly || subs.size() < 2) {
+            return subs;
+        }
+        final int dataSubId = getDefaultDataSubscriptionId();
+        for (SubscriptionInfo sub : subs) {
+            if (sub.getSubscriptionId() == dataSubId) {
+                return List.of(sub);
+            }
+        }
+        return subs;
+    }
+
+    @VisibleForTesting
+    protected int getDefaultDataSubscriptionId() {
+        return SubscriptionManager.getDefaultDataSubscriptionId();
+    }
+
     private void onSatelliteCarrierTextChanged(@Nullable String text) {
         mLogger.logUpdateCarrierTextForReason(REASON_SATELLITE_CHANGED);
         mLogger.logNewSatelliteCarrierText(text);
@@ -353,7 +381,7 @@ public class CarrierTextManager {
         boolean allSimsMissing = true;
         boolean anySimReadyAndInService = false;
         CharSequence displayText = null;
-        List<SubscriptionInfo> subs = getSubscriptionInfo();
+        List<SubscriptionInfo> subs = filterToDataSubscription(getSubscriptionInfo());
 
         final int numSubs = subs.size();
         final int[] subsIds = new int[numSubs];
@@ -686,6 +714,7 @@ public class CarrierTextManager {
         private final CarrierTextManagerLogger mLogger;
         private boolean mShowAirplaneMode;
         private boolean mShowMissingSim;
+        private boolean mShowDataSubscriptionOnly;
         private String mDebugLocation;
 
         @Inject
@@ -730,6 +759,15 @@ public class CarrierTextManager {
         }
 
         /**
+         * Whether to show only the carrier of the subscription selected for mobile data when
+         * more than one subscription is active, instead of joining the carriers of all of them.
+         */
+        public Builder setShowDataSubscriptionOnly(boolean showDataSubscriptionOnly) {
+            mShowDataSubscriptionOnly = showDataSubscriptionOnly;
+            return this;
+        }
+
+        /**
          * To help disambiguate logs, set a location to be used in the LogBuffer calls, e.g.:
          * "keyguard" or "keyguard emergency status bar"
          */
@@ -746,6 +784,7 @@ public class CarrierTextManager {
                     mSeparator,
                     mShowAirplaneMode,
                     mShowMissingSim,
+                    mShowDataSubscriptionOnly,
                     mWifiRepository,
                     mDeviceBasedSatelliteViewModel,
                     mJavaAdapter,

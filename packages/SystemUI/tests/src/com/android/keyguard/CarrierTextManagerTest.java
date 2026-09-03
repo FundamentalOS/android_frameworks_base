@@ -102,6 +102,10 @@ public class CarrierTextManagerTest extends SysuiTestCase {
     private static final SubscriptionInfo TEST_SUBSCRIPTION_ROAMING = new SubscriptionInfo(0, "", 0,
             TEST_CARRIER, TEST_CARRIER, NAME_SOURCE_CARRIER_ID, 0xFFFFFF, "",
             DATA_ROAMING_ENABLE, null, null, null, null, false, null, "");
+    private static final SubscriptionInfo TEST_SUBSCRIPTION_2 = new SubscriptionInfo(1, "", 1,
+            TEST_CARRIER_2, TEST_CARRIER_2, NAME_SOURCE_CARRIER_ID, 0xFFFFFF, "",
+            DATA_ROAMING_DISABLE, null, null, null, null, false, null, "", false, null,
+            TEST_CARRIER_ID, 0);
     private FakeWifiRepository mWifiRepository = new FakeWifiRepository();
     private final FakeDeviceBasedSatelliteViewModel mSatelliteViewModel =
             new FakeDeviceBasedSatelliteViewModel();
@@ -807,5 +811,75 @@ public class CarrierTextManagerTest extends SysuiTestCase {
         Context contextSpy = spy(mContext);
         doReturn(returnVal).when(contextSpy).registerReceiver(eq(null), any(IntentFilter.class));
         return contextSpy;
+    }
+
+    private CarrierTextManager buildDataSubscriptionOnlyManager(int defaultDataSubId) {
+        CarrierTextManager manager = spy(new CarrierTextManager.Builder(
+                mContext,
+                mContext.getResources(),
+                mWifiRepository,
+                mSatelliteViewModel,
+                mKosmos.getJavaAdapter(),
+                mTelephonyManager,
+                mTelephonyListenerManager,
+                mWakefulnessLifecycle,
+                mMainExecutor,
+                mBgExecutor,
+                mKeyguardUpdateMonitor,
+                mLogger)
+                .setShowAirplaneMode(true)
+                .setShowMissingSim(true)
+                .setShowDataSubscriptionOnly(true)
+                .build());
+        doReturn(defaultDataSubId).when(manager).getDefaultDataSubscriptionId();
+        manager.setListening(mCarrierTextCallback);
+        FakeExecutor.exhaustExecutors(mMainExecutor, mBgExecutor);
+        return manager;
+    }
+
+    private void setUpTwoReadySubscriptions() {
+        List<SubscriptionInfo> list = new ArrayList<>();
+        list.add(TEST_SUBSCRIPTION);
+        list.add(TEST_SUBSCRIPTION_2);
+        when(mKeyguardUpdateMonitor.getFilteredSubscriptionInfo()).thenReturn(list);
+        when(mKeyguardUpdateMonitor.getSimStateForSlotId(anyInt()))
+                .thenReturn(TelephonyManager.SIM_STATE_READY);
+        mKeyguardUpdateMonitor.mServiceStates = new HashMap<>();
+    }
+
+    @Test
+    public void testCarrierText_dataSubscriptionOnly_showsOnlyDefaultDataSubscription() {
+        reset(mCarrierTextCallback);
+        mCarrierTextManager = buildDataSubscriptionOnlyManager(
+                TEST_SUBSCRIPTION_2.getSubscriptionId());
+        setUpTwoReadySubscriptions();
+
+        mCarrierTextManager.updateCarrierText();
+
+        ArgumentCaptor<CarrierTextManager.CarrierTextCallbackInfo> captor =
+                ArgumentCaptor.forClass(CarrierTextManager.CarrierTextCallbackInfo.class);
+        FakeExecutor.exhaustExecutors(mMainExecutor, mBgExecutor);
+        verify(mCarrierTextCallback).updateCarrierInfo(captor.capture());
+        assertEquals(TEST_CARRIER_2, captor.getValue().carrierText);
+        assertEquals(1, captor.getValue().subscriptionIds.length);
+        assertEquals(TEST_SUBSCRIPTION_2.getSubscriptionId(),
+                captor.getValue().subscriptionIds[0]);
+    }
+
+    @Test
+    public void testCarrierText_dataSubscriptionOnly_noDefaultDataSubscription_showsAll() {
+        reset(mCarrierTextCallback);
+        mCarrierTextManager = buildDataSubscriptionOnlyManager(
+                SubscriptionManager.INVALID_SUBSCRIPTION_ID);
+        setUpTwoReadySubscriptions();
+
+        mCarrierTextManager.updateCarrierText();
+
+        ArgumentCaptor<CarrierTextManager.CarrierTextCallbackInfo> captor =
+                ArgumentCaptor.forClass(CarrierTextManager.CarrierTextCallbackInfo.class);
+        FakeExecutor.exhaustExecutors(mMainExecutor, mBgExecutor);
+        verify(mCarrierTextCallback).updateCarrierInfo(captor.capture());
+        assertEquals(TEST_CARRIER + SEPARATOR + TEST_CARRIER_2, captor.getValue().carrierText);
+        assertEquals(2, captor.getValue().subscriptionIds.length);
     }
 }

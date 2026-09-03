@@ -16,6 +16,7 @@
 
 package com.android.keyguard;
 
+import com.android.systemui.res.R;
 import com.android.systemui.util.ViewController;
 
 import javax.inject.Inject;
@@ -53,6 +54,8 @@ public class CarrierTextController extends ViewController<CarrierText> {
         mCarrierTextManager = carrierTextManagerBuilder
                 .setShowAirplaneMode(mView.getShowAirplaneMode())
                 .setShowMissingSim(mView.getShowMissingSim())
+                .setShowDataSubscriptionOnly(mView.getResources().getBoolean(
+                        R.bool.config_keyguardCarrierTextDataSubscriptionOnly))
                 .setDebugLocationString(mView.getDebugLocation())
                 .build();
         mKeyguardUpdateMonitor = keyguardUpdateMonitor;
