@@ -385,6 +385,16 @@
     <string-array name="wfcOperatorErrorNotificationMessages">
         <item>Issue registering Wi\u2011Fi calling with your carrier: <xliff:g id="code" example="REG09 - No 911 Address">%1$s</xliff:g></item>
     </string-array>
+    <!-- Localized carrier names, in the same order as config_localized_carrier_name_plmns and
+         config_localized_carrier_name_aliases; see config_localized_carrier_names_enabled.
+         [CHAR LIMIT=NONE] -->
+    <string-array name="config_localized_carrier_names">
+        <item>China Mobile</item>
+        <item>China Unicom</item>
+        <item>China Telecom</item>
+        <item>China Broadnet</item>
+    </string-array>
+
     <!-- Template for showing mobile network operator name while WFC is active -->
     <string-array name="wfcSpnFormats" translatable="false">
         <item>@string/wfcSpnFormat_spn</item>
