@@ -2718,4 +2718,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"同步請勿騷擾"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"請勿騷擾"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"已從附近的裝置同步"</string>
+    <string name="tv_watchdog_notification_channel_name" msgid="4936803270000103737">"系統資源警示"</string>
+    <string name="tv_watchdog_notification_title" msgid="195239206215922517">"過量使用資源"</string>
+    <string name="tv_watchdog_notification_content" msgid="6444873431710133936">"應用程式「<xliff:g id="APP_NAME">%1$s</xliff:g>」使用太多資源。"</string>
 </resources>

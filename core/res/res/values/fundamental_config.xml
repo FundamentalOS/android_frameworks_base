@@ -29,4 +29,30 @@
          at runtime would lose the first registration after a factory reset to LTE. Enable on
          devices that force 5G SA for every carrier. -->
     <bool name="config_force_nr_sa_allowed">false</bool>
+
+    <!-- Whether operator names are localized through config_localized_carrier_name_plmns,
+         config_localized_carrier_name_aliases and config_localized_carrier_names. The network
+         name the modem reports and the service provider name stored on the SIM are fixed strings
+         (e.g. "CMCC", "China Unicom") that do not follow the system language. When enabled, a
+         network whose PLMN is listed, or a name that matches one of the aliases, is shown with
+         the translated name instead. -->
+    <bool name="config_localized_carrier_names_enabled">false</bool>
+
+    <!-- PLMNs (MCC followed by MNC, comma separated) of each localized carrier, in the same
+         order as config_localized_carrier_names. -->
+    <string-array name="config_localized_carrier_name_plmns" translatable="false">
+        <item>46000,46002,46004,46007,46008</item>
+        <item>46001,46006,46009,46010</item>
+        <item>46003,46005,46011,46012</item>
+        <item>46015</item>
+    </string-array>
+
+    <!-- Raw operator and service provider names (comma separated, compared ignoring case) that
+         stand for each localized carrier, in the same order as config_localized_carrier_names. -->
+    <string-array name="config_localized_carrier_name_aliases" translatable="false">
+        <item>CMCC,China Mobile,CHN-CMCC,中国移动,中國移動</item>
+        <item>China Unicom,CHN-UNICOM,CHN-CUGSM,中国联通,中國聯通</item>
+        <item>China Telecom,CHN-CT,CHN-TELECOM,中国电信,中國電信</item>
+        <item>China Broadnet,CBN,中国广电,中國廣電</item>
+    </string-array>
 </resources>

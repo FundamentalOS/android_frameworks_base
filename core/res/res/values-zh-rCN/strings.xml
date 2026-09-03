@@ -2718,4 +2718,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"同步“勿扰设置”"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"勿扰"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"已同步附近设备的勿扰设置"</string>
+    <string name="tv_watchdog_notification_channel_name" msgid="4936803270000103737">"系统资源提醒"</string>
+    <string name="tv_watchdog_notification_title" msgid="195239206215922517">"资源过度使用"</string>
+    <string name="tv_watchdog_notification_content" msgid="6444873431710133936">"应用“<xliff:g id="APP_NAME">%1$s</xliff:g>”使用的资源过多。"</string>
 </resources>
