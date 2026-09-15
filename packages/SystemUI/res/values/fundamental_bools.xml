@@ -15,6 +15,12 @@
      limitations under the License.
 -->
 <resources>
+    <!-- FundamentalOS: keep the lock-screen date/weather row centred below the large
+         clock regardless of the AOSP font/display-size breaking heuristic. Clocks that
+         want the row positioned differently (e.g. the Words clock left-aligns it) override
+         it in their own layout. Set to false to restore the stock heuristic. -->
+    <bool name="config_dateWeatherAlwaysBelowLargeClock">true</bool>
+
     <!-- Whether the carrier text on keyguard's status bar shows only the carrier of the
          subscription selected for mobile data when more than one SIM is active. When false,
          the carriers of all active subscriptions are shown. -->
