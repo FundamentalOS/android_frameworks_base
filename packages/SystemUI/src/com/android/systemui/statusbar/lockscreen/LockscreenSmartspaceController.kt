@@ -119,6 +119,24 @@ constructor(
         private const val TAG = "LockscreenSmartspaceController"
 
         private const val MAX_RECENT_SMARTSPACE_DATA_FOR_DUMP = 5
+
+        // Date-row indicator contract, shared verbatim with FundamentalIntelligence's smartspace
+        // service and SystemUI's DateSmartspaceView. The next-alarm chip is identified by
+        // FEATURE_UPCOMING_ALARM; Do Not Disturb by this header extra.
+        private const val SMARTSPACE_INDICATOR_EXTRA = "org.fundamentalos.smartspace.indicator"
+        private const val SMARTSPACE_INDICATOR_DND = "dnd"
+    }
+
+    /**
+     * The date view renders the row indicators (next alarm, Do Not Disturb); the general card must
+     * not treat them as its at-a-glance content. Route them to the date plugin only.
+     */
+    private fun isDateRowIndicator(t: SmartspaceTarget): Boolean {
+        if (t.featureType == SmartspaceTarget.FEATURE_UPCOMING_ALARM) {
+            return true
+        }
+        val indicator = t.headerAction?.extras?.getString(SMARTSPACE_INDICATOR_EXTRA)
+        return indicator == SMARTSPACE_INDICATOR_DND
     }
 
     private var userSmartspaceManager: SmartspaceManager? = null
@@ -244,7 +262,8 @@ constructor(
                 }
             }
 
-            plugin?.onTargetsAvailable(filteredTargets)
+            datePlugin?.onTargetsAvailable(filteredTargets.filter(::isDateRowIndicator))
+            plugin?.onTargetsAvailable(filteredTargets.filterNot(::isDateRowIndicator))
         }
 
     private val userTrackerCallback =
@@ -564,6 +583,9 @@ constructor(
         session = null
 
         datePlugin?.setEventDispatcher(null)
+        if (!SceneContainerFlag.isEnabled) {
+            datePlugin?.onTargetsAvailable(emptyList())
+        }
 
         weatherPlugin?.setEventDispatcher(null)
         if (!SceneContainerFlag.isEnabled) {
