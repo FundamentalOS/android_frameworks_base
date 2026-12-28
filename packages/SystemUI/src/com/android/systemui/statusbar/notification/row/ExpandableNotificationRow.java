@@ -962,6 +962,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
         if (notificationRowTransparency()) {
             updateBackgroundTint();
+            updateBlurBackground();
         }
     }
 
@@ -1046,6 +1047,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         mMustStayOnScreen = false;
         if (notificationRowTransparency()) {
             updateBackgroundTint();
+            updateBlurBackground();
         }
     }
 

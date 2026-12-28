@@ -375,6 +375,18 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
         return usesTransparentBackground() && lockscreenBlurForNotifications();
     }
 
+    /**
+     * Re-applies the blurred-background state on {@link #mBackgroundNormal}. Call whenever a
+     * condition that feeds {@link #usesBlurredBackground()} changes (e.g. heads-up / must-stay-on-
+     * screen), since those transitions otherwise only refresh the tint, leaving the blur stale.
+     */
+    protected void updateBlurBackground() {
+        if (!notificationRowTransparency()) {
+            return;
+        }
+        mBackgroundNormal.setBlurBackgroundEnabled(usesBlurredBackground());
+    }
+
     protected boolean usesTransparentBackground() {
         return mIsBlurSupported && notificationRowTransparency()
                 && (!mOnKeyguard || lockscreenBlurForNotifications());
