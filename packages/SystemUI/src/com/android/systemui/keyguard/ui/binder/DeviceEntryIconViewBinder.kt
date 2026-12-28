@@ -33,7 +33,6 @@ import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.systemui.Flags
 import com.android.systemui.Flags.enableLockscreenBlur
-import com.android.systemui.common.ui.view.BackgroundBlurAlphaSync
 import com.android.systemui.common.ui.view.TouchHandlingView
 import com.android.systemui.keyguard.ui.view.DeviceEntryIconView
 import com.android.systemui.keyguard.ui.viewmodel.DeviceEntryBackgroundViewModel
@@ -149,7 +148,12 @@ object DeviceEntryIconViewBinder {
                     }
 
                     launch("$TAG#viewModel.deviceEntryViewAlpha") {
-                        viewModel.deviceEntryViewAlpha.collect { alpha -> view.alpha = alpha }
+                        viewModel.deviceEntryViewAlpha.collect { alpha ->
+                            view.alpha = alpha
+                            if (enableLockscreenBlur()) {
+                                bgView.background?.alpha = (255 * alpha * bgView.alpha).toInt()
+                            }
+                        }
                     }
                 }
             }
@@ -289,17 +293,8 @@ object DeviceEntryIconViewBinder {
                                 setVisible(false, false)
                             }
                         bgView.addOnLayoutChangeListener(layoutChangeListener)
-                        // The blur region only knows the drawable's own alpha: follow the alpha
-                        // the icon is really drawn with (keyguard root fade on unlock, shade
-                        // drag) so the blur does not outlive the icon.
-                        val blurAlphaSync =
-                            BackgroundBlurAlphaSync(bgView) {
-                                    bgView.background as? BackgroundBlurDrawable
-                                }
-                                .start()
                         bgView.doOnDetach {
                             bgView.removeOnLayoutChangeListener(layoutChangeListener)
-                            blurAlphaSync.dispose()
                         }
 
                         launch("$TAG#windowRootViewBlurInteractor.isBlurCurrentlySupported") {
@@ -314,7 +309,11 @@ object DeviceEntryIconViewBinder {
                         bgViewModel.alpha.collect { alpha ->
                             bgView.alpha = alpha
                             if (enableLockscreenBlur()) {
-                                bgView.background?.alpha = (255 * alpha).toInt()
+                                // Fold the icon container's draw alpha (deviceEntryViewAlpha, which
+                                // fades on unlock and shade drag) into the blur region's alpha,
+                                // since SurfaceFlinger composites the region from its own alpha
+                                // alone; keeps the blur in step with the icon with no pre-draw hook.
+                                bgView.background?.alpha = (255 * alpha * view.alpha).toInt()
                             }
                         }
                     }
