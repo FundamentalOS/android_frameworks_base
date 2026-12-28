@@ -248,16 +248,24 @@ constructor(
                 shadeModeInteractor.isFullWidthShade,
                 configurationInteractor.configurationValues,
                 keyguardClockInteractor.currentClock,
-                zenModeInteractor.hasNextAlarm,
+                // A next alarm or an active Do Not Disturb each add an indicator chip to the date
+                // row; either makes it too wide to sit beside the small clock, so fall below the
+                // clock instead. AOSP already did this for a next alarm; DnD is FundamentalOS' own
+                // date-row indicator, so fold it in here too.
+                combine(zenModeInteractor.hasNextAlarm, zenModeInteractor.isZenModeEnabled) {
+                    hasNextAlarm,
+                    isDndActive ->
+                    hasNextAlarm || isDndActive
+                },
             ) {
                 hasCustomWeatherDataDisplay,
                 isFullWidthShade,
                 configurationValues,
                 currentClock,
-                hasNextAlarm ->
+                hasWideIndicator ->
                 val isRtlLayout = configurationValues.layoutDirection == LayoutDirection.RTL
 
-                if (hasCustomWeatherDataDisplay || isRtlLayout || hasNextAlarm) {
+                if (hasCustomWeatherDataDisplay || isRtlLayout || hasWideIndicator) {
                     return@combine true
                 }
 
