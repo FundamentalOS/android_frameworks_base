@@ -14,7 +14,8 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
-<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Whether telephony should explicitly allow data (PS attach) on every SIM slot when the
          radio HAL is driven with the preferred-data-modem command. Some RILs otherwise disable
          PS service on the slot that is not the preferred data modem and persist that in the
