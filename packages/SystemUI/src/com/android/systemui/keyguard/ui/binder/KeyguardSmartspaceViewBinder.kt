@@ -150,7 +150,11 @@ object KeyguardSmartspaceViewBinder {
                             keyguardRootView.findViewById<View>(largeViewId)?.let { view ->
                                 val viewHeight = view.height
                                 val offset = (largeDateHeight - viewHeight) / 2
-                                view.top = (largeBounds.bottom + offset).toInt()
+                                val yBuffer =
+                                    view.resources.getDimensionPixelSize(
+                                        R.dimen.smartspace_padding_vertical
+                                    )
+                                view.top = (largeBounds.bottom + yBuffer + offset).toInt()
                                 view.bottom = view.top + viewHeight
                             }
                         }

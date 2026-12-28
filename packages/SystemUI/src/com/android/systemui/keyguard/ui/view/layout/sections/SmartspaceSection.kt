@@ -226,6 +226,7 @@ constructor(
                     ConstraintSet.TOP,
                     ClockViewIds.LOCKSCREEN_CLOCK_VIEW_LARGE,
                     ConstraintSet.BOTTOM,
+                    context.resources.getDimensionPixelSize(R.dimen.smartspace_padding_vertical),
                 )
 
                 connect(
