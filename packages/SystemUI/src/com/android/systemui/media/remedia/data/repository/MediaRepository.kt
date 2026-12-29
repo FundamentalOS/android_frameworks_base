@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -401,21 +402,9 @@ constructor(
                     )
                 }
             val durationDesc = formatTimeContentDescription(duration)
-            val contentDescription =
-                if (artist.isNullOrBlank()) {
-                    applicationContext.getString(
-                        R.string.controls_media_playing_item_description_no_artist,
-                        song,
-                        app,
-                    )
-                } else {
-                    applicationContext.getString(
-                        R.string.controls_media_playing_item_description,
-                        song,
-                        artist,
-                        app,
-                    )
-                }
+            // The session can be ahead of the notification that [song] and [artist] come from.
+            val (title, subtitle) =
+                getTitleAndSubtitle(metadata, song.toString(), artist?.toString())
             MediaDataModel(
                 instanceId = instanceId,
                 appUid = appUid,
@@ -423,9 +412,9 @@ constructor(
                 appName = app.toString(),
                 appIconModel = iconModel,
                 background = background,
-                title = song.toString(),
-                subtitle = artist?.toString(),
-                contentDescription = contentDescription,
+                title = title,
+                subtitle = subtitle,
+                contentDescription = getContentDescription(title, subtitle, app.toString()),
                 colorScheme = getScheme(artwork, packageName, userId),
                 notificationActions = actions,
                 notificationActionsCompressed = actionsToShowInCompact,
@@ -637,6 +626,8 @@ constructor(
                 override fun onMetadataChanged(metadata: MediaMetadata?) {
                     applicationScope.launch(backgroundDispatcher) {
                         mediaMutex.withLock {
+                            // These run in no particular order, so [metadata] may be an older one.
+                            updateTitleAndSubtitleLocked(instanceId, controller.metadata)
                             val duration =
                                 metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
                             if (duration <= 0L) {
@@ -681,6 +672,62 @@ constructor(
 
         // Initial polling setup.
         controller.playbackState?.let { updatePollingState(instanceId, it, requireUpdate = false) }
+    }
+
+    @GuardedBy("mediaMutex")
+    private fun updateTitleAndSubtitleLocked(instanceId: InstanceId, metadata: MediaMetadata?) {
+        currentMedia
+            .find { it.instanceId == instanceId }
+            ?.let { latestModel ->
+                updateMediaModelInStateLocked(latestModel) { model ->
+                    val (title, subtitle) =
+                        getTitleAndSubtitle(metadata, model.title, model.subtitle)
+                    model.copy(
+                        title = title,
+                        subtitle = subtitle,
+                        contentDescription = getContentDescription(title, subtitle, model.appName),
+                    )
+                }
+            }
+    }
+
+    /**
+     * Returns the title and subtitle to show for [metadata], which is read in the same order as in
+     * MediaDataLoader. [currentTitle] and [currentSubtitle] fill in what [metadata] lacks, but the
+     * artist of one track is never kept for another one.
+     */
+    private fun getTitleAndSubtitle(
+        metadata: MediaMetadata?,
+        currentTitle: String,
+        currentSubtitle: String?,
+    ): Pair<String, String?> {
+        fun read(key: String) = metadata?.getString(key)?.takeIf { it.isNotBlank() }
+
+        val title =
+            read(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
+                ?: read(MediaMetadata.METADATA_KEY_TITLE)
+                ?: currentTitle
+        val subtitle =
+            read(MediaMetadata.METADATA_KEY_ARTIST)
+                ?: currentSubtitle.takeIf { title == currentTitle }
+        return title to subtitle
+    }
+
+    private fun getContentDescription(title: String, subtitle: String?, appName: String): String {
+        return if (subtitle.isNullOrBlank()) {
+            applicationContext.getString(
+                R.string.controls_media_playing_item_description_no_artist,
+                title,
+                appName,
+            )
+        } else {
+            applicationContext.getString(
+                R.string.controls_media_playing_item_description,
+                title,
+                subtitle,
+                appName,
+            )
+        }
     }
 
     @GuardedBy("mediaMutex")

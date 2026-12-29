@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -576,6 +577,65 @@ class MediaRepositoryTest : SysuiTestCase() {
         val updatedEntry = underTest.currentMedia.find { it.instanceId == instanceId }
         assertThat(updatedEntry).isNotNull()
         assertThat(updatedEntry?.canShowSeekbar).isTrue()
+    }
+
+    @Test
+    fun metadataChanged_updatesTitleAndArtist() = testScope.runTest {
+        fun metadata(title: String, artist: String?) =
+            MediaMetadata.Builder().run {
+                putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                artist?.let { putString(MediaMetadata.METADATA_KEY_ARTIST, it) }
+                build()
+            }
+        val firstMetadata = metadata("title 1", "artist 1")
+        val mockController = mock<MediaController>()
+        whenever(mockController.metadata).thenReturn(firstMetadata)
+        kosmos.fakeMediaControllerFactory.setControllerForToken(
+            session.sessionToken,
+            mockController,
+        )
+
+        val instanceId = InstanceId.fakeInstanceId(123)
+        val userMedia =
+            createMediaData(
+                    app = "TEST_APP",
+                    playing = true,
+                    playbackLocation = LOCAL,
+                    isResume = false,
+                    instanceId = instanceId,
+                )
+                .copy(token = session.sessionToken, song = "title 1", artist = "artist 1")
+        addCurrentUserMediaEntry(userMedia)
+        val callbackCaptor = argumentCaptor<MediaController.Callback>()
+        verify(mockController).registerCallback(callbackCaptor.capture())
+
+        // No duration in the metadata, and no new notification.
+        val secondMetadata = metadata("title 2", "artist 2")
+        whenever(mockController.metadata).thenReturn(secondMetadata)
+        callbackCaptor.lastValue.onMetadataChanged(secondMetadata)
+        runCurrent()
+
+        var model = underTest.currentMedia.find { it.instanceId == instanceId }
+        assertThat(model?.title).isEqualTo("title 2")
+        assertThat(model?.subtitle).isEqualTo("artist 2")
+        assertThat(model?.contentDescription).contains("title 2")
+
+        // Other updates still carry the title of the last notification.
+        addCurrentUserMediaEntry(userMedia.copy(isPlaying = false))
+
+        model = underTest.currentMedia.find { it.instanceId == instanceId }
+        assertThat(model?.title).isEqualTo("title 2")
+        assertThat(model?.subtitle).isEqualTo("artist 2")
+
+        // The artist of the previous track does not stay.
+        val thirdMetadata = metadata("title 3", null)
+        whenever(mockController.metadata).thenReturn(thirdMetadata)
+        callbackCaptor.lastValue.onMetadataChanged(thirdMetadata)
+        runCurrent()
+
+        model = underTest.currentMedia.find { it.instanceId == instanceId }
+        assertThat(model?.title).isEqualTo("title 3")
+        assertThat(model?.subtitle).isNull()
     }
 
     @Test
