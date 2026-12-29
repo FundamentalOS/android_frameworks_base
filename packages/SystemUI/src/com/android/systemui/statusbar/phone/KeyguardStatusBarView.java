@@ -246,6 +246,12 @@ public class KeyguardStatusBarView extends RelativeLayout {
             firstStartSideItem = mAgentIconPlaceholder;
         } else {
             firstStartSideItem = mCarrierLabel;
+            // The placeholder is still laid out before the carrier label, so the margin from its
+            // layout would be added to the one that is set below.
+            MarginLayoutParams placeholderLp =
+                    (MarginLayoutParams) mAgentIconPlaceholder.getLayoutParams();
+            placeholderLp.setMarginStart(0);
+            mAgentIconPlaceholder.setLayoutParams(placeholderLp);
         }
 
         MarginLayoutParams lp = (MarginLayoutParams) firstStartSideItem.getLayoutParams();
