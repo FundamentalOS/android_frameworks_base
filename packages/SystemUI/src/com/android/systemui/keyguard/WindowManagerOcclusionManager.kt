@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -51,6 +52,9 @@ import com.android.systemui.animation.TransitionAnimator
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.fundamental.EditorOpening
+import com.android.systemui.fundamental.EditorTransition
+import com.android.systemui.fundamental.isLockscreenEditor
 import com.android.systemui.keyguard.domain.interactor.KeyguardOcclusionInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
@@ -62,6 +66,7 @@ import com.android.systemui.shade.ShadeDisplayAware
 import java.util.concurrent.Executor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 private val UNOCCLUDE_ANIMATION_DURATION = 250
 private val UNOCCLUDE_TRANSLATE_DISTANCE_PERCENT = 0.1f
@@ -99,9 +104,10 @@ constructor(
     val powerInteractor: PowerInteractor,
     @ShadeDisplayAware val context: Context,
     val interactionJankMonitor: InteractionJankMonitor,
-    @Main executor: Executor,
+    @Main private val executor: Executor,
     @Application val applicationScope: CoroutineScope,
     val dreamingToLockscreenTransitionViewModel: DreamingToLockscreenTransitionViewModel,
+    private val editorOpening: EditorOpening,
 ) {
     val powerButtonY =
         context.resources.getDimensionPixelSize(
@@ -144,6 +150,20 @@ constructor(
                     onTop = true,
                     taskInfo = info?.changes?.firstOrNull { it.mode == TRANSIT_OPEN }?.taskInfo,
                 )
+                val editor = info?.changes?.firstOrNull { it.taskInfo.isLockscreenEditor() }?.leash
+                if (editor != null && t != null) {
+                    delegate = null
+                    // The caller clears it afterwards.
+                    t.setAlpha(editor, 0f).apply()
+                    val callback = occludeTransitionFinishedCallback
+                    applicationScope.launch {
+                        editorOpening.await()
+                        EditorTransition.open(editor) {
+                            callback?.onTransitionFinished(null, null)
+                        }
+                    }
+                    return
+                }
                 delegate =
                     activityTransitionAnimator.createOriginTransition(
                         occludeAnimationController,
@@ -162,11 +182,14 @@ constructor(
                 finishCallback: IRemoteTransitionFinishedCallback?,
             ) {
                 Log.d(TAG, "occludeTransition#mergeAnimation")
+                // The next one waits for this one.
+                editorOpening.cancel()
                 delegate?.mergeAnimation(transition, info, t, mergeTarget, finishCallback)
             }
 
             override fun onTransitionConsumed(transition: IBinder?, aborted: Boolean) {
                 Log.d(TAG, "occludeTransition#onTransitionConsumed")
+                editorOpening.cancel()
                 delegate?.onTransitionConsumed(transition, aborted)
             }
         }
@@ -198,6 +221,18 @@ constructor(
                     onTop = true,
                     taskInfo = apps.firstOrNull()?.taskInfo,
                 )
+                val editor = apps.firstOrNull { it.taskInfo.isLockscreenEditor() }?.leash
+                if (editor != null) {
+                    SurfaceControl.Transaction().use { it.setAlpha(editor, 0f).apply() }
+                    val callback = occludeAnimationFinishedCallback
+                    applicationScope.launch {
+                        editorOpening.await()
+                        EditorTransition.open(editor) {
+                            callback?.onAnimationFinished()
+                        }
+                    }
+                    return
+                }
                 activityTransitionAnimator
                     .createEphemeralRunner(occludeAnimationController)
                     .onAnimationStart(
@@ -211,6 +246,7 @@ constructor(
 
             override fun onAnimationCancelled() {
                 Log.d(TAG, "occludeAnimationRunner#onAnimationCancelled")
+                editorOpening.cancel()
             }
         }
 
@@ -270,6 +306,7 @@ constructor(
                     return
                 }
                 val target = apps[0]
+                val isEditor = target.taskInfo.isLockscreenEditor()
                 executor.execute {
                     unoccludeAnimator?.cancel()
                     if (!target.leash.isValid) {
@@ -282,6 +319,10 @@ constructor(
                     unoccludeAnimator =
                         ValueAnimator.ofFloat(1f, 0f).apply {
                             duration = UNOCCLUDE_ANIMATION_DURATION.toLong()
+                            if (isEditor) {
+                                duration = EditorTransition.CLOSE_MILLIS
+                                startDelay = EditorTransition.CLOSE_DELAY_MILLIS
+                            }
                             interpolator = Interpolators.TOUCH_RESPONSE
                             addUpdateListener { animation: ValueAnimator ->
                                 if (!target.leash.isValid) {
@@ -296,7 +337,7 @@ constructor(
                                     0f,
                                     (1f - animatedValue) *
                                         surfaceHeight *
-                                        UNOCCLUDE_TRANSLATE_DISTANCE_PERCENT,
+                                        if (isEditor) 0f else UNOCCLUDE_TRANSLATE_DISTANCE_PERCENT,
                                 )
 
                                 SurfaceParams.Builder(target.leash)

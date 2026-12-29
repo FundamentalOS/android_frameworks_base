@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -219,15 +220,23 @@ constructor(
         }
 
     /**
+     * Whether the editor of our lock screen is on top of that. The status bar looks like the one of
+     * the lock screen then.
+     */
+    val isOnLockscreenEditor: Flow<Boolean> = occlusionInteractor.isOccludedByEditor
+
+    /**
      * Whether ongoing activities can be shown, either as individual chips or as a headline.
      *
      * @see canShowOngoingActivityChips
      */
     val canShowOngoingUI: Flow<Boolean> =
-        combine(isHomeStatusBarAllowed, shouldHideStatusBarForSecureCamera) {
+        combine(
             isHomeStatusBarAllowed,
-            shouldHideStatusBarForSecureCamera ->
-            isHomeStatusBarAllowed && !shouldHideStatusBarForSecureCamera
+            shouldHideStatusBarForSecureCamera,
+            isOnLockscreenEditor,
+        ) { isHomeStatusBarAllowed, shouldHideStatusBarForSecureCamera, isOnLockscreenEditor ->
+            isHomeStatusBarAllowed && !shouldHideStatusBarForSecureCamera && !isOnLockscreenEditor
         }
 
     /** Whether ongoing activity chips can be shown. */

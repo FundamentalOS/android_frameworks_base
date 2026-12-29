@@ -16,15 +16,18 @@
 
 package com.android.systemui.fundamental
 
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.android.systemui.ActivityIntentHelper
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.TransitionState
-import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.settings.UserTracker
 import com.google.android.msdl.data.model.MSDLToken
 import com.google.android.msdl.domain.MSDLPlayer
@@ -33,12 +36,16 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.fundamentalos.lockscreen.LockscreenContract
 
-/** Goes from the lock screen to its editor, which is an app of its own and may be missing. */
+/**
+ * Opens the editor, which is an app of its own and may be missing. It lies on top of the lock screen, which is there
+ * again when the editor closes.
+ */
 @SysUISingleton
 class EditorStarter
 @Inject
 constructor(
-    private val activityStarter: ActivityStarter,
+    @Application private val context: Context,
+    private val opening: EditorOpening,
     private val intentHelper: ActivityIntentHelper,
     private val deviceUnlockedInteractor: DeviceUnlockedInteractor,
     private val transitionInteractor: KeyguardTransitionInteractor,
@@ -59,12 +66,29 @@ constructor(
         val editor = withContext(background) { intentHelper.getTargetActivityInfo(intent, userTracker.userId, false) }
         val step = transitionInteractor.transitionState.value
         val isShown = step.to == KeyguardState.LOCKSCREEN && step.transitionState == TransitionState.FINISHED
-        if (editor?.exported != true || !isShown) return Result.Unavailable
+        if (!isShown || opening.isActive) return Result.Unavailable
+        if (editor?.exported != true) return Result.Unavailable
 
         haptics.playToken(MSDLToken.LONG_PRESS)
         // A face or a trusted device count as well: the phone is unlocked then, although it still shows this.
         if (!deviceUnlockedInteractor.deviceUnlockStatus.value.isUnlocked) return Result.Locked
-        activityStarter.postStartActivityDismissingKeyguard(intent, 0)
-        return Result.Started
+        // Not with ActivityStarter: that leaves the lock screen whenever the phone is unlocked. Always a new one, because
+        // an old one may have given up its place on top of the lock screen.
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        intent.putExtra(LockscreenContract.EXTRA_COVERED, opening.start())
+        return withContext(background) {
+            try {
+                context.startActivityAsUser(intent, userTracker.userHandle)
+                Result.Started
+            } catch (e: ActivityNotFoundException) {
+                Log.e(TAG, "no editor", e)
+                opening.cancel()
+                Result.Unavailable
+            }
+        }
+    }
+
+    private companion object {
+        const val TAG = "LockscreenEditorStarter"
     }
 }

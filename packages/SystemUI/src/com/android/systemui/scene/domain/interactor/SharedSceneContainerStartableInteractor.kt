@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,6 +27,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
 import com.android.systemui.deviceentry.domain.interactor.RestrictedModeInteractor
+import com.android.systemui.fundamental.EditorOpening
 import com.android.systemui.keyguard.DismissCallbackRegistry
 import com.android.systemui.keyguard.WindowManagerLockscreenVisibilityManager
 import com.android.systemui.keyguard.data.model.ShowWhenLockedActivityInfoModel
@@ -84,6 +86,7 @@ constructor(
     private val wakeDirectlyToGoneInteractor: KeyguardWakeDirectlyToGoneInteractor,
     private val windowManagerLockscreenVisibilityManager: WindowManagerLockscreenVisibilityManager,
     private val simBouncerInteractor: SimBouncerInteractor,
+    private val editorOpening: EditorOpening,
 ) {
 
     fun maybeShowLockscreenOnStart() {
@@ -308,6 +311,17 @@ constructor(
                     when (nextTarget) {
                         Scenes.Dream -> transitionToDream()
                         Scenes.Occluded -> {
+                            // The lock screen is what can be seen until then.
+                            if (editorOpening.isActive) {
+                                editorOpening.await()
+                                val target =
+                                    getOcclusionTargetScene(
+                                        occlusionInteractor.showWhenLockedActivityInfo.value,
+                                        occlusionInteractor.occlusionState.value,
+                                    )
+                                // It has gone in the meantime. That comes next.
+                                if (target != Scenes.Occluded) return@collect
+                            }
                             switchToScene(
                                 targetSceneKey = Scenes.Occluded,
                                 loggingReason = "occlusionState is APP",
@@ -600,9 +614,13 @@ constructor(
                     else -> Scenes.Lockscreen
                 }
 
-            val instantlySnapScenes = Overlays.Bouncer in currentOverlays
+            val isBouncerShown = Overlays.Bouncer in currentOverlays
+            // The last picture of the editor is the lock screen, so that has to be there behind it
+            // at once.
+            val isEditor = isOccluded && occlusionInteractor.isLastOccluderEditor.value
+            val instantlySnapScenes = isBouncerShown || isEditor
             val hideOverlays =
-                if (instantlySnapScenes) {
+                if (isBouncerShown) {
                     HideOverlayCommand.HideNone
                 } else if (isDream && !canTransitionToGone) {
                     HideOverlayCommand.HideNone

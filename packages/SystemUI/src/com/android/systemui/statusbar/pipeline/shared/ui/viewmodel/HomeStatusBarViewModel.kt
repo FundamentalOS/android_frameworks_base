@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -505,10 +506,11 @@ constructor(
                 homeStatusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
                 homeStatusBarInteractor.visibilityViaDisableFlags,
                 homeStatusBarInteractor.shouldShowOperatorName,
-            ) { shouldStatusBarBeVisible, visibilityViaDisableFlags, shouldShowOperator ->
+                homeStatusBarVisibilityInteractor.isOnLockscreenEditor,
+            ) { shouldStatusBarBeVisible, visibilityViaDisableFlags, shouldShowOperator, isEditor ->
                 shouldStatusBarBeVisible &&
                     visibilityViaDisableFlags.isSystemInfoAllowed &&
-                    shouldShowOperator
+                    (shouldShowOperator || isEditor)
             }
             .distinctUntilChanged()
             .logDiffsForTable(
@@ -671,9 +673,15 @@ constructor(
                 homeStatusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
                 agentIconSuppressionViewModel.isAgentWhispering,
                 homeStatusBarInteractor.visibilityViaDisableFlags,
-            ) { shouldStatusBarBeVisible, isSuppressedByAgentIcon, visibilityViaDisableFlags ->
+                homeStatusBarVisibilityInteractor.isOnLockscreenEditor,
+            ) {
+                shouldStatusBarBeVisible,
+                isSuppressedByAgentIcon,
+                visibilityViaDisableFlags,
+                isEditor ->
                 val showClock =
                     shouldStatusBarBeVisible &&
+                        !isEditor &&
                         !isSuppressedByAgentIcon &&
                         visibilityViaDisableFlags.isClockAllowed
                 // Always use View.INVISIBLE here, so that animations work
@@ -707,12 +715,14 @@ constructor(
                 isAnyChipVisible,
                 agentIconSuppressionViewModel.isAgentWhispering,
                 homeStatusBarInteractor.visibilityViaDisableFlags,
+                homeStatusBarVisibilityInteractor.isOnLockscreenEditor,
             ) {
                 shouldStatusBarBeVisible,
                 anyChipVisible,
                 isSuppressedByAgentIcon,
-                visibilityViaDisableFlags ->
-                val allowedByPolicy = shouldStatusBarBeVisible && !anyChipVisible
+                visibilityViaDisableFlags,
+                isEditor ->
+                val allowedByPolicy = shouldStatusBarBeVisible && !anyChipVisible && !isEditor
                 val showNotificationIconContainer =
                     allowedByPolicy &&
                         !isSuppressedByAgentIcon &&
