@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2020 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -128,12 +129,14 @@ public class PackagePartitions {
      */
     @NonNull
     private static String getFingerprint() {
-        final String[] digestProperties = new String[SYSTEM_PARTITIONS.size() + 1];
+        final String[] digestProperties = new String[SYSTEM_PARTITIONS.size() + 2];
         for (int i = 0; i < SYSTEM_PARTITIONS.size(); i++) {
             final String partitionName = SYSTEM_PARTITIONS.get(i).getName();
             digestProperties[i] = "ro." + partitionName + ".build.fingerprint";
         }
         digestProperties[SYSTEM_PARTITIONS.size()] = "ro.build.fingerprint"; // build fingerprint
+        // Our builds all have the fingerprint of the stock build they are based on.
+        digestProperties[SYSTEM_PARTITIONS.size() + 1] = "ro.build.date.utc";
         return SystemProperties.digestOf(digestProperties);
     }
 

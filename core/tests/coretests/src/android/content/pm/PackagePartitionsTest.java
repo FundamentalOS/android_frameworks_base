@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2021 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -40,12 +41,13 @@ public class PackagePartitionsTest {
     public void testPackagePartitionsFingerprint() {
         final ArrayList<SystemPartition> partitions = PackagePartitions.getOrderedPartitions(
                 identity());
-        final String[] properties = new String[partitions.size() + 1];
+        final String[] properties = new String[partitions.size() + 2];
         for (int i = 0; i < partitions.size(); i++) {
             final String name = partitions.get(i).getName();
             properties[i] = "ro." + name + ".build.fingerprint";
         }
         properties[partitions.size()] = "ro.build.fingerprint";
+        properties[partitions.size() + 1] = "ro.build.date.utc";
 
         assertThat(SystemProperties.digestOf(properties)).isEqualTo(PackagePartitions.FINGERPRINT);
     }
