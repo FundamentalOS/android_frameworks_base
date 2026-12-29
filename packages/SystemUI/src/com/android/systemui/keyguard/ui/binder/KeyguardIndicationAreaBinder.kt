@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -57,6 +58,8 @@ object KeyguardIndicationAreaBinder {
         val previous = indicationController.indicationArea
         indicationController.indicationArea = view
         disposables += DisposableHandle {
+            // Another view may have taken over already: Compose makes the new one first.
+            if (indicationController.indicationArea !== view) return@DisposableHandle
             previous?.let { indicationController.indicationArea = it }
             indicationController.dispose()
         }
