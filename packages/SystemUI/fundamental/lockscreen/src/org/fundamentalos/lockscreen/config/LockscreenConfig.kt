@@ -26,7 +26,7 @@ data class LockscreenConfig(
     val clock: String = "digital",
     /** In dp; 0 is the clock's own default. */
     val clockHeight: Float = 0f,
-    val widgets: List<Widget> = listOf(Widget.Provided("weather", 2), Widget.Battery),
+    val widgets: List<Widget> = listOf(Widget.Provided("weather", 2), Widget.Battery, Widget.App(CALCULATOR)),
     val widgetPlace: WidgetPlace = WidgetPlace.BelowClock,
     /** Only matters where the lunar calendar is used at all. */
     val lunar: Boolean = true,
@@ -56,6 +56,8 @@ data class LockscreenConfig(
 
     companion object {
         const val COLUMNS = 4
+        /** The one that comes with the system. */
+        private const val CALCULATOR = "com.android.calculator2/com.android.calculator2.Calculator"
 
         fun fromJson(s: String?): LockscreenConfig = try {
             val o = JSONObject(s!!)
