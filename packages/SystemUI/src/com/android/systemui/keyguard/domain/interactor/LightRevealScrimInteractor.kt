@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.scan
 
 @SysUISingleton
@@ -147,6 +148,7 @@ constructor(
             }
             .drop(1)
             .distinctUntilChanged()
+            .onEach { dozeWallpaperCover.isHidden = it.staysCovered }
 
     /** Limit the max alpha for the scrim to allow for some transparency */
     val maxAlpha: Flow<Float> =

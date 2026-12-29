@@ -250,6 +250,24 @@ public class DozeScreenStateTest extends SysuiTestCase {
     }
 
     @Test
+    public void test_changesEarlierIfWallpaperIsHidden() {
+        when(mWallpaperCover.isNeeded()).thenReturn(true);
+        when(mWallpaperCover.isHidden()).thenReturn(true);
+        when(mDozeParameters.shouldDelayDisplayDozeTransition()).thenReturn(true);
+        mHandlerFake.setMode(QUEUEING);
+
+        mScreen.transitionTo(UNINITIALIZED, INITIALIZED);
+        mHandlerFake.dispatchQueuedMessages();
+        mScreen.transitionTo(INITIALIZED, DOZE_AOD);
+        mHandlerFake.dispatchQueuedMessages();
+
+        // Not a second time at the end of the usual delay.
+        verify(mWallpaperCover).setCovering(true);
+        assertEquals(Display.STATE_DOZE_SUSPEND, mServiceFake.screenState);
+        assertFalse(mIsCovering.getValue());
+    }
+
+    @Test
     public void test_doesNotCoverWallpaperIfNotNeeded() {
         when(mWallpaperCover.isNeeded()).thenReturn(false);
         when(mDozeParameters.shouldDelayDisplayDozeTransition()).thenReturn(true);

@@ -46,6 +46,13 @@ constructor(@Main resources: Resources, private val scrimRepository: LightReveal
     /** The display is about to change. If the wallpaper is not to be seen yet, it can wait. */
     val isExpected: StateFlow<Boolean> = _isExpected.asStateFlow()
 
+    /**
+     * The wallpaper is black already, because the device was locked from an app. So there is nothing
+     * to fade before the display changes.
+     */
+    @Volatile
+    var isHidden = false
+
     /** False if the scrim is opaque on the always-on display anyway. */
     val isNeeded: Boolean
         get() = isEnabled && scrimRepository.wallpaperSupportsAmbientMode.value
@@ -59,6 +66,9 @@ constructor(@Main resources: Resources, private val scrimRepository: LightReveal
     }
 
     companion object {
+        /** When to look at [isHidden]: the display changes [FADE_DURATION_MS] after that. */
+        const val HIDDEN_CHECK_DELAY_MS = 800L
+
         /**
          * How long the scrim takes to fade, see LightRevealScrimViewBinder (it waits for 333 ms and
          * fades for 733 ms), and some frames more for the last one to reach the panel.

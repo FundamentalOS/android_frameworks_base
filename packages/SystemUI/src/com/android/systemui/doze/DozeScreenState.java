@@ -88,6 +88,7 @@ public class DozeScreenState implements DozeMachine.Part {
     private final DozeInteractor mDozeInteractor;
     private final DozeWallpaperCover mWallpaperCover;
     private final Runnable mCoverWallpaper;
+    private final Runnable mCoverHiddenWallpaper = this::coverHiddenWallpaper;
     private final Runnable mFinishUncovering;
 
     private int mPendingScreenState = Display.STATE_UNKNOWN;
@@ -217,6 +218,8 @@ public class DozeScreenState implements DozeMachine.Part {
                         mWallpaperCover.setExpected(true);
                         mHandler.postDelayed(mCoverWallpaper,
                                 ENTER_DOZE_DELAY - DozeWallpaperCover.FADE_DURATION_MS);
+                        mHandler.postDelayed(mCoverHiddenWallpaper,
+                                DozeWallpaperCover.HIDDEN_CHECK_DELAY_MS);
                     }
                     mHandler.postDelayed(mApplyPendingScreenState, ENTER_DOZE_DELAY);
                 } else if (shouldCoverWallpaper) {
@@ -285,8 +288,21 @@ public class DozeScreenState implements DozeMachine.Part {
         }
     }
 
+    /**
+     * The wallpaper only comes back after the display has changed. If it is hidden from the start,
+     * do not let that take longer than the clock needs to get into place.
+     */
+    private void coverHiddenWallpaper() {
+        if (!mWallpaperCover.isHidden() || !mHandler.hasCallbacks(mApplyPendingScreenState)) return;
+        mHandler.removeCallbacks(mCoverWallpaper);
+        mCoverWallpaper.run();
+        mHandler.removeCallbacks(mApplyPendingScreenState);
+        mHandler.postDelayed(mApplyPendingScreenState, DozeWallpaperCover.FADE_DURATION_MS);
+    }
+
     private void cancelWallpaperCover() {
         mHandler.removeCallbacks(mCoverWallpaper);
+        mHandler.removeCallbacks(mCoverHiddenWallpaper);
         mHandler.removeCallbacks(mFinishUncovering);
         mWallpaperCover.setExpected(false);
         mWallpaperCover.setCovering(false);

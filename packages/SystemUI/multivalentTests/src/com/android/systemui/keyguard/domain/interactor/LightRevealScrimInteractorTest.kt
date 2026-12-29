@@ -292,9 +292,11 @@ class LightRevealScrimInteractorTest : SysuiTestCase() {
                 testScope = kosmos.testScope,
             )
             assertThat(maxAlpha).isEqualTo(DozeWallpaperCover.COVERING_ALPHA)
+            assertThat(kosmos.dozeWallpaperCover.isHidden).isTrue()
 
             kosmos.dozeWallpaperCover.setExpected(false)
             assertThat(maxAlpha).isEqualTo(0.64f)
+            assertThat(kosmos.dozeWallpaperCover.isHidden).isFalse()
         }
 
     private fun updateWakefulness(goToSleepReason: WakeSleepReason) {
