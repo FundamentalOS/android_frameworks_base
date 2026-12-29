@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2019 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -61,6 +62,8 @@ import com.android.systemui.SysuiTestCase;
 import com.android.systemui.biometrics.AuthController;
 import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor;
 import com.android.systemui.dump.DumpManager;
+import com.android.systemui.flags.EnableSceneContainer;
+import com.android.systemui.fundamental.editor.EditSession;
 import com.android.systemui.keyguard.KeyguardViewMediator;
 import com.android.systemui.keyguard.WakefulnessLifecycle;
 import com.android.systemui.keyguard.domain.interactor.BiometricUnlockInteractor;
@@ -102,6 +105,8 @@ public class BiometricsUnlockControllerTest extends SysuiTestCase {
 
     @Mock
     private DumpManager mDumpManager;
+    @Mock
+    private EditSession mEditSession;
     @Mock
     private NotificationMediaManager mMediaManager;
     @Mock
@@ -219,11 +224,24 @@ public class BiometricsUnlockControllerTest extends SysuiTestCase {
                         mKeyguardTransitionInteractor,
                         () -> mSecureLockDeviceInteractor,
                         () -> mSceneInteractor,
-                        () -> mAlternateBouncerInteractor);
+                        () -> mAlternateBouncerInteractor,
+                        mEditSession);
         biometricUnlockController.setKeyguardViewController(mStatusBarKeyguardViewManager);
         biometricUnlockController.addListener(mBiometricUnlockEventsListener);
 
         return biometricUnlockController;
+    }
+
+    @Test
+    @EnableSceneContainer
+    public void onBiometricAuthenticated_editSessioned_unlocksWithoutDismissing() {
+        when(mUpdateMonitor.isUnlockingWithBiometricAllowed(anyBoolean())).thenReturn(true);
+        when(mEditSession.getKeepsLockscreen()).thenReturn(true);
+        mBiometricUnlockController.onBiometricAuthenticated(UserHandle.USER_CURRENT,
+                BiometricSourceType.FINGERPRINT, true /* isStrongBiometric */);
+
+        assertThat(mBiometricUnlockController.getMode())
+                .isEqualTo(BiometricUnlockController.MODE_NONE_UNLOCKED);
     }
 
     @Test

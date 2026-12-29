@@ -1,6 +1,5 @@
 /*
  * Copyright (C) 2019 The Android Open Source Project
- * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -36,7 +35,6 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dump.DumpManager
-import com.android.systemui.fundamental.LockscreenHold
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.plugins.statusbar.StatusBarStateController
@@ -74,7 +72,6 @@ constructor(
     private val keyguardTransitionInteractor: KeyguardTransitionInteractor,
     private val alternateBouncerInteractorLazy: Lazy<AlternateBouncerInteractor>,
     dumpManager: DumpManager,
-    private val lockscreenHold: LockscreenHold,
 ) : Dumpable, StackScrollAlgorithm.BypassController {
 
     @BypassOverride private val bypassOverride: Int
@@ -243,9 +240,7 @@ constructor(
                         "isPulseExpanding=$isPulseExpanding " +
                         "qsExpanded=$qsExpanded",
                 )
-                if (lockscreenHold.isActive) {
-                    lockscreenHold.onSkipPrevented()
-                } else if (isPulseExpanding || qsExpanded) {
+                if (isPulseExpanding || qsExpanded) {
                     pendingUnlock =
                         PendingUnlock(
                             pendingUnlockType = biometricSourceType,
@@ -286,7 +281,6 @@ constructor(
                 isAlternateBouncerVisible -> true
                 statusBarStateController.state != StatusBarState.KEYGUARD -> false
                 launchingAffordance -> false
-                lockscreenHold.isActive -> false
                 isPulseExpanding || qsExpanded -> false
                 else -> true
             }
@@ -296,7 +290,6 @@ constructor(
 
     fun onStartedGoingToSleep() {
         pendingUnlock = null
-        lockscreenHold.onStartedGoingToSleep()
     }
 
     private fun updateBypassEnabled(userId: Int) {

@@ -119,7 +119,6 @@ constructor(
     private val upperRegionViewModelFactory: LockscreenUpperRegionViewModel.Factory,
     private val aodBurnInViewModel: AodBurnInViewModel,
     private val keyguardClockViewModel: KeyguardClockViewModel,
-    private val press: LockscreenPress,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy {
         listOf(
@@ -157,8 +156,7 @@ constructor(
             system.touchHandlingFactory,
             Modifier.fillMaxSize()
                 .onPlaced { lit.coordinates = it }
-                .graphicsLayer { alpha = if (contentScope.isHidden(isBlurredBehindShade)) 0f else 1f }
-                .then(press.modifier),
+                .graphicsLayer { alpha = if (contentScope.isHidden(isBlurredBehindShade)) 0f else 1f },
             onLongPress = model::onLongPress,
             isEnabled = model.editor == null,
         ) {

@@ -62,5 +62,6 @@ val Kosmos.deviceEntryInteractor by
             deviceEntryLogger = mock<DeviceEntryLogger>(),
             simBouncerInteractor = simBouncerInteractor,
             powerInteractor = powerInteractor,
+            editSession = editSession,
         )
     }

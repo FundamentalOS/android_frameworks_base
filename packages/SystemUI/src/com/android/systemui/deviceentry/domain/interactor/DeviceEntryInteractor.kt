@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -33,6 +34,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.shared.model.DeviceUnlockSource
 import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
+import com.android.systemui.fundamental.editor.EditSession
 import com.android.systemui.keyguard.DismissCallbackRegistry
 import com.android.systemui.keyguard.domain.interactor.KeyguardDismissActionInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardEnabledInteractor
@@ -105,6 +107,7 @@ constructor(
     private val deviceEntryLogger: DeviceEntryLogger,
     private val simBouncerInteractor: SimBouncerInteractor,
     private val powerInteractor: PowerInteractor,
+    private val editSession: EditSession,
 ) {
     /**
      * Whether the device is unlocked.
@@ -498,6 +501,13 @@ constructor(
 
     private fun handleDeviceEntry(state: DeviceEntryState) {
         when {
+            editSession.onUnlocked(state.isOnLockscreen) -> {
+                // The user wants to change the lock screen, so do not leave it.
+                alternateBouncerInteractor.get().hide()
+                if (state.isOnPrimaryBouncer) {
+                    sceneInteractor.get().hideOverlay(Overlays.Bouncer, "unlocked to edit lockscreen")
+                }
+            }
             state.isAlternateBouncerVisible -> handleUnlockOnAlternateBouncer(state)
             state.isOnPrimaryBouncer -> handleUnlockOnPrimaryBouncer(state)
             state.isOnCommunalOrLockscreen -> handleUnlockOnLockscreenOrCommunal(state)

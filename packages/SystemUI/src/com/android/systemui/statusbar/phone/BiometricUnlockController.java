@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2015 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -52,6 +53,7 @@ import com.android.systemui.bouncer.shared.DeprecateAlternateBouncerKeyguardStat
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.dump.DumpManager;
+import com.android.systemui.fundamental.editor.EditSession;
 import com.android.systemui.keyguard.KeyguardViewMediator;
 import com.android.systemui.keyguard.WakefulnessLifecycle;
 import com.android.systemui.keyguard.domain.interactor.BiometricUnlockInteractor;
@@ -295,6 +297,7 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
     }
 
     private final ScreenOffAnimationController mScreenOffAnimationController;
+    private final EditSession mEditSession;
 
     @Inject
     public BiometricUnlockController(
@@ -325,7 +328,9 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
             KeyguardTransitionInteractor keyguardTransitionInteractor,
             Lazy<SecureLockDeviceInteractor> secureLockDeviceInteractor,
             Lazy<SceneInteractor> sceneInteractorLazy,
-            Lazy<AlternateBouncerInteractor> alternateBouncerInteractorLazy) {
+            Lazy<AlternateBouncerInteractor> alternateBouncerInteractorLazy,
+            EditSession editSession) {
+        mEditSession = editSession;
         mPowerManager = powerManager;
         mUpdateMonitor = keyguardUpdateMonitor;
         mUpdateMonitor.registerCallback(this);
@@ -491,7 +496,7 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
                 mLogger.d("Delaying face authenticated signal until user confirmation on the "
                         + "Secure Lock Device UI.");
                 return;
-            } else if (unlockWithBypassAllowed) {
+            } else if (unlockWithBypassAllowed && !mEditSession.getKeepsLockscreen()) {
                 mKeyguardViewMediator.userActivity();
                 startWakeAndUnlock(biometricSourceType, isStrongBiometric, userId);
             } else {
