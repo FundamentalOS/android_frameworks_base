@@ -306,17 +306,22 @@ constructor(
                 hasCustomWeatherDataDisplay,
                 shadeModeInteractor.isFullWidthShadeFlow,
                 configurationInteractor.configurationValues,
-                zenModeInteractor.hasNextAlarm,
+                // Do Not Disturb adds an indicator chip to the date row just like a next alarm.
+                combine(zenModeInteractor.hasNextAlarm, zenModeInteractor.isZenModeEnabled) {
+                    hasNextAlarm,
+                    isDndActive ->
+                    hasNextAlarm || isDndActive
+                },
                 clockEventController.smallClockMaxSize,
             ) {
                 hasCustomWeatherData,
                 isFullWidthShade,
                 configValues,
-                hasNextAlarm,
+                hasWideIndicator,
                 smallClockMaxSize ->
                 val isRtlLayout = configValues.layoutDirection == LayoutDirection.RTL
 
-                if (hasCustomWeatherData || isRtlLayout || hasNextAlarm) {
+                if (hasCustomWeatherData || isRtlLayout || hasWideIndicator) {
                     return@combine true
                 }
 
