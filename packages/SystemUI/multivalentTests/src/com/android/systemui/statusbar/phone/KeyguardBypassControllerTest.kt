@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -29,6 +30,7 @@ import com.android.systemui.dump.DumpManager
 import com.android.systemui.flags.FakeFeatureFlags
 import com.android.systemui.flags.Flags
 import com.android.systemui.flags.andSceneContainer
+import com.android.systemui.fundamental.LockscreenHold
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.kosmos.testScope
@@ -160,6 +162,8 @@ class KeyguardBypassControllerTest(flags: FlagsParameterization) : SysuiTestCase
         verify(devicePostureController, never()).addCallback(postureCallbackCaptor.capture())
     }
 
+    private val lockscreenHold = LockscreenHold()
+
     private fun initKeyguardBypassController() {
         keyguardBypassController =
             KeyguardBypassController(
@@ -175,6 +179,7 @@ class KeyguardBypassControllerTest(flags: FlagsParameterization) : SysuiTestCase
                 keyguardTransitionInteractor,
                 { kosmos.alternateBouncerInteractor },
                 dumpManager,
+                lockscreenHold,
             )
     }
 

@@ -45,6 +45,7 @@ class EditorStarter
 @Inject
 constructor(
     @Application private val context: Context,
+    private val hold: LockscreenHold,
     private val opening: EditorOpening,
     private val intentHelper: ActivityIntentHelper,
     private val deviceUnlockedInteractor: DeviceUnlockedInteractor,
@@ -67,6 +68,7 @@ constructor(
         val step = transitionInteractor.transitionState.value
         val isShown = step.to == KeyguardState.LOCKSCREEN && step.transitionState == TransitionState.FINISHED
         if (!isShown || opening.isActive) return Result.Unavailable
+        hold.hold()
         if (editor?.exported != true) return Result.Unavailable
 
         haptics.playToken(MSDLToken.LONG_PRESS)
