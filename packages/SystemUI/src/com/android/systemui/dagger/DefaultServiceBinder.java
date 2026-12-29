@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2019 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,6 +25,7 @@ import com.android.systemui.doze.DozeService;
 import com.android.systemui.dreams.DreamOverlayServiceLegacy;
 import com.android.systemui.dreams.SysUiDreamOverlayService;
 import com.android.systemui.dump.SystemUIAuxiliaryDumpService;
+import com.android.systemui.fundamental.widgets.WidgetHostService;
 import com.android.systemui.keyguard.KeyguardService;
 import com.android.systemui.locationbutton.LocationButtonRenderService;
 import com.android.systemui.recordissue.IssueRecordingService;
@@ -49,6 +51,12 @@ public abstract class DefaultServiceBinder {
     @IntoMap
     @ClassKey(DozeService.class)
     public abstract Service bindDozeService(DozeService service);
+
+    /** */
+    @Binds
+    @IntoMap
+    @ClassKey(WidgetHostService.class)
+    public abstract Service bindWidgetHostService(WidgetHostService service);
 
     /** */
     @Binds

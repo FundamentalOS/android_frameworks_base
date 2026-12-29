@@ -16,7 +16,7 @@
 
 package org.fundamentalos.lockscreen
 
-/** What SystemUI, the editor and the widget provider have agreed on. */
+/** What SystemUI, the editor and our own widgets have agreed on. */
 object LockscreenContract {
     /** Settings.Secure, per user: the lock screen as the editor saved it, see LockscreenConfig.toJson(). */
     const val SETTING_CONFIG = "fundamental_lockscreen_config"
@@ -29,9 +29,12 @@ object LockscreenContract {
     /** A Messenger. The editor sends an empty message to it once it looks like the lock screen. May be missing. */
     const val EXTRA_COVERED = "org.fundamentalos.lockscreen.extra.COVERED"
 
-    /** The service that hands out an ILockscreenWidgetProvider. */
-    const val ACTION_WIDGET_PROVIDER = "org.fundamentalos.lockscreen.action.WIDGET_PROVIDER"
-    const val WIDGET_PROVIDER_PACKAGE = "org.fundamentalos.intelligence"
-    /** Guards that service. A signature permission, declared by the provider. */
-    const val PERMISSION_BIND_WIDGETS = "org.fundamentalos.permission.BIND_LOCKSCREEN_WIDGETS"
+    /** The service of SystemUI that hands out an IWidgetHost. Guarded by WidgetContract.PERMISSION_BIND. */
+    const val WIDGET_HOST_PACKAGE = "com.android.systemui"
+    const val WIDGET_HOST_SERVICE = "com.android.systemui.fundamental.widgets.WidgetHostService"
+
+    /** Supplies our own widgets, in the same way as every other app. */
+    const val OWN_WIDGETS_PACKAGE = "org.fundamentalos.intelligence"
+    const val WIDGET_WEATHER = "$OWN_WIDGETS_PACKAGE/weather"
+    const val WIDGET_BATTERY = "$OWN_WIDGETS_PACKAGE/battery"
 }

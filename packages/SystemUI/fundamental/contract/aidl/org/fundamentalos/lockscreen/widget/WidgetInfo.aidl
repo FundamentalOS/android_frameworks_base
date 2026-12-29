@@ -13,14 +13,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package org.fundamentalos.lockscreen.widget;
 
+/** A widget as its app has declared it. */
 parcelable WidgetInfo {
-    /** Never changes: it is saved with the user's lock screen. */
+    /** The package, a slash and the id within it. Saved with the user's lock screen. */
     String id = "";
-    /** For the editor, in the language of the system. */
+    /** In the language of the system. */
     String name = "";
     /** 1: round, 66 x 66 dp. 2: wide, 159 x 66 dp. The row has four columns. */
     int columns = 1;
+    /** The name of the app. */
+    String app = "";
+    /** Comes with the system: nothing to ask the user about. */
+    boolean isTrusted = false;
+    /** Would like to be seen while the phone is locked. */
+    boolean asksPublic = false;
+    /** What it looks like, as WidgetLayout.toJson() writes it. */
+    @nullable String preview;
 }

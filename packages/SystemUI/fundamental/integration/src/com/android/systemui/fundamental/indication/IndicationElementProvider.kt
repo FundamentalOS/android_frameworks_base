@@ -41,7 +41,6 @@ import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.KeyguardIndicationController
 import javax.inject.Inject
 import kotlinx.coroutines.DisposableHandle
-import org.fundamentalos.lockscreen.config.Widget
 import org.fundamentalos.lockscreen.part.StatusLine
 
 /**
@@ -80,7 +79,7 @@ constructor(
                 )
                 // The views are what accessibility services see.
                 StatusLine(
-                    message?.takeUnless { it.isBatteryLevel && Widget.Battery in model.config.widgets }?.status,
+                    message?.takeUnless { it.isBatteryLevel && model.config.hasBattery }?.status,
                     Modifier.fillMaxSize().clearAndSetSemantics {},
                 )
             }

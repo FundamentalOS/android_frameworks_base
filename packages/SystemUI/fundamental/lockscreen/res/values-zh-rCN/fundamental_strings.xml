@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-     Copyright (C) 2026 FundamentalOS
+     Copyright (C) 2026-2027 FundamentalOS
 
      Licensed under the Apache License, Version 2.0 (the "License");
      you may not use this file except in compliance with the License.
@@ -22,8 +22,10 @@
     <!-- What a double tap on the lock does, for TalkBack. -->
     <string name="fundamental_unlock">解锁</string>
     <string name="fundamental_enter">进入设备</string>
-    <string name="fundamental_widget">小组件</string>
     <string name="fundamental_widget_unavailable">无法获取</string>
     <string name="fundamental_widget_locked">解锁后查看</string>
     <string name="fundamental_clock_plain">数字</string>
+
+    <string name="fundamental_permission_provide_widgets">提供锁屏小组件</string>
+    <string name="fundamental_permission_provide_widgets_description">允许该应用提供锁屏小组件。只有你添加的小组件才会显示。</string>
 </resources>

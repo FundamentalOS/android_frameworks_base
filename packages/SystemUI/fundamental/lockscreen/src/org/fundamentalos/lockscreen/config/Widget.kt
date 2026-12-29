@@ -20,10 +20,14 @@ sealed interface Widget {
     /** How many of the row's four columns it takes. */
     val columns: Int get() = 1
 
-    data object Battery : Widget
     data class App(val component: String) : Widget
-    /** From the widget provider. The width is kept here, so that the row looks right before the provider answers. */
-    data class Provided(val id: String, override val columns: Int) : Widget
+    /**
+     * Supplied by an app; [id] is its package, a slash and the id it has given to the widget. The width is kept here,
+     * so that the row looks right before the app answers.
+     */
+    data class Provided(val id: String, override val columns: Int) : Widget {
+        val packageName get() = id.substringBefore('/')
+    }
 }
 
 enum class WidgetPlace { BelowClock, Bottom }

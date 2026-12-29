@@ -23,9 +23,9 @@ import org.fundamentalos.lockscreen.clock.ClockState
 import org.fundamentalos.lockscreen.clock.ClockStore
 import org.fundamentalos.lockscreen.config.LockscreenConfig
 import org.fundamentalos.lockscreen.part.LockState
-import org.fundamentalos.lockscreen.widget.WidgetContent
 import org.fundamentalos.ui.component.Ticker
 import org.fundamentalos.ui.icon.Glyph
+import org.fundamentalos.widget.WidgetContent
 
 /** What the lock screen shows. SystemUI, the editor and its previews each fill this in. */
 @Stable
@@ -34,14 +34,13 @@ interface LockscreenState {
     /** The clocks there are. */
     val clocks: ClockStore
     val clock: ClockState
-    val battery: BatteryInfo
     val lock: LockState
     /** Null: nothing in that corner. */
     val start: CornerButton?
     val end: CornerButton?
     /** The line of the date also shows messages, if there is a ticker. */
     val ticker: Ticker?
-    /** What the provider has sent for the widget with this id; null: nothing yet, or nothing to show. */
+    /** What the app shows in the widget with this id at the moment; null: nothing yet, or nothing at all. */
     fun content(id: String): WidgetContent?
 }
 
@@ -55,9 +54,6 @@ data class CornerButton(
     val glyph: Glyph?,
     val icon: Drawable? = null,
 )
-
-/** [status] is the line between the shortcuts, worded by the system; null when not charging. */
-data class BatteryInfo(val percent: Int, val charging: Boolean, val status: String? = null)
 
 /** For the LockscreenFrame. */
 fun LockscreenState.clockHeights() = clocks.byId(config.clock).heights(config.clockSettings)

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-     Copyright (C) 2026 FundamentalOS
+     Copyright (C) 2026-2027 FundamentalOS
 
      Licensed under the Apache License, Version 2.0 (the "License");
      you may not use this file except in compliance with the License.
@@ -23,8 +23,10 @@
     <!-- What a double tap on the lock does, for TalkBack. -->
     <string name="fundamental_unlock">unlock</string>
     <string name="fundamental_enter">enter device</string>
-    <string name="fundamental_widget">Widget</string>
     <string name="fundamental_widget_unavailable">Not available</string>
     <string name="fundamental_widget_locked">Unlock to view</string>
     <string name="fundamental_clock_plain">Digits</string>
+
+    <string name="fundamental_permission_provide_widgets">provide widgets for the lock screen</string>
+    <string name="fundamental_permission_provide_widgets_description">Allows the app to offer widgets for the lock screen. They are only shown if you add them.</string>
 </resources>

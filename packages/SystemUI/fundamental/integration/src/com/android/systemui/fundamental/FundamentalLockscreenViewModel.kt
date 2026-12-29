@@ -56,9 +56,9 @@ import org.fundamentalos.lockscreen.clock.ClockState
 import org.fundamentalos.lockscreen.config.LockscreenConfig
 import org.fundamentalos.lockscreen.config.Widget
 import org.fundamentalos.lockscreen.part.LockState
-import org.fundamentalos.lockscreen.widget.WidgetContent
 import org.fundamentalos.ui.component.Ticker
 import org.fundamentalos.ui.material.Backdrop
+import org.fundamentalos.widget.WidgetContent
 
 /** Brings together what our lock screen shows. Each part comes from a source of its own. */
 class FundamentalLockscreenViewModel
@@ -91,7 +91,6 @@ constructor(
     override val clock: ClockState
         get() = if (is24Hour) clock24 else clock12
 
-    override val battery by widgetSource.battery.hydratedStateOf()
     private val contents: Map<String, WidgetContent> by widgetSource.contents.hydratedStateOf()
     override val lock: LockState by lockSource.state.hydratedStateOf(lockSource.initial)
     override val ticker = Ticker()
@@ -141,7 +140,7 @@ constructor(
         coroutineScope {
             scope = this
             launch { backdropSource.run() }
-            launch { widgetSource.run(snapshotFlow { config.widgets }) }
+            launch { widgetSource.run(snapshotFlow { config }) }
             launch(mainImmediate) { keepTime() }
             launch { clockSource.keepClocks() }
             launch(mainImmediate) { keepSmartspace() }

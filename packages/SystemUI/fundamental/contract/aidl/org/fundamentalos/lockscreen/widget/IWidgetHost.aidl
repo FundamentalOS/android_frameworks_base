@@ -13,21 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package org.fundamentalos.lockscreen.widget;
 
-import android.app.PendingIntent;
+import org.fundamentalos.lockscreen.widget.WidgetInfo;
+import org.fundamentalos.widget.IWidgetCallback;
 
-@JavaDerive(equals=true)
-parcelable WidgetContent {
-    /** What to draw, as written by WidgetLayout.toJson(). */
-    String layout = "";
-    /** Read out by TalkBack in place of the parts. */
-    String description = "";
-    /** Opened by a tap; on a locked phone the lock screen asks to unlock first. */
-    @nullable PendingIntent open;
-    /** Hidden while the phone is locked and the user keeps sensitive content off the lock screen. */
-    boolean sensitive = false;
-    /** After this it is out of date and no longer shown, in milliseconds since 1970; 0: never. */
-    long validUntil = 0;
+/**
+ * What SystemUI offers to the lock screen editor. The editor does not talk to the apps itself, so that everything
+ * they send is checked in one place. Both always come with the same build.
+ */
+interface IWidgetHost {
+    /** Everything the user can choose from. No app is started for that. */
+    List<WidgetInfo> getWidgets() = 0;
+
+    /** As IWidgetProvider.setObserved(), with the full ids. Starts the apps the widgets belong to. */
+    oneway void setObserved(IWidgetCallback callback, in String[] ids) = 1;
 }

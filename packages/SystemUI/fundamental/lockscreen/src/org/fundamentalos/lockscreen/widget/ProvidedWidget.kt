@@ -58,24 +58,24 @@ import kotlinx.coroutines.delay
 import org.fundamentalos.lockscreen.R
 import org.fundamentalos.lockscreen.clock.ClockState
 import org.fundamentalos.lockscreen.config.Widget
-import org.fundamentalos.lockscreen.widget.BarNode
-import org.fundamentalos.lockscreen.widget.ColumnNode
-import org.fundamentalos.lockscreen.widget.Frame
-import org.fundamentalos.lockscreen.widget.IconNode
-import org.fundamentalos.lockscreen.widget.RingNode
-import org.fundamentalos.lockscreen.widget.RowNode
-import org.fundamentalos.lockscreen.widget.StackNode
-import org.fundamentalos.lockscreen.widget.TextNode
-import org.fundamentalos.lockscreen.widget.WidgetAlign
-import org.fundamentalos.lockscreen.widget.WidgetContent
-import org.fundamentalos.lockscreen.widget.WidgetLayout
-import org.fundamentalos.lockscreen.widget.WidgetNode
 import org.fundamentalos.ui.component.Bar
 import org.fundamentalos.ui.component.Ring
 import org.fundamentalos.ui.foundation.capitals
 import org.fundamentalos.ui.foundation.textStyle
 import org.fundamentalos.ui.icon.LineIcon
 import org.fundamentalos.ui.material.material
+import org.fundamentalos.widget.BarNode
+import org.fundamentalos.widget.ColumnNode
+import org.fundamentalos.widget.Frame
+import org.fundamentalos.widget.IconNode
+import org.fundamentalos.widget.RingNode
+import org.fundamentalos.widget.RowNode
+import org.fundamentalos.widget.StackNode
+import org.fundamentalos.widget.TextNode
+import org.fundamentalos.widget.WidgetAlign
+import org.fundamentalos.widget.WidgetContent
+import org.fundamentalos.widget.WidgetLayout
+import org.fundamentalos.widget.WidgetNode
 
 /** How long a widget may stay empty before it says that it has nothing to show. */
 private const val PATIENCE = 1000L
@@ -117,9 +117,11 @@ private class Placeholder(val root: WidgetNode, val description: String)
 private fun placeholder(context: Context, w: Widget.Provided) =
     Placeholder(TextNode("--", if (w.columns > 1) 38f else 24f, 400), context.getString(R.string.fundamental_widget_unavailable))
 
-/** Stands in for [content] while nobody but the owner of the phone may see that. A tap still opens it, after unlocking. */
-fun hiddenContent(context: Context, w: Widget.Provided, content: WidgetContent): WidgetContent {
-    val name = context.getString(R.string.fundamental_widget)
+/**
+ * Stands in for [content] while nobody but the owner of the phone may see that. A tap still opens it, after unlocking.
+ * [name] is what the app calls the widget.
+ */
+fun hiddenContent(context: Context, w: Widget.Provided, name: String, content: WidgetContent): WidgetContent {
     val hint = context.getString(R.string.fundamental_widget_locked)
     return WidgetContent().apply {
         layout = WidgetLayout.toJson(

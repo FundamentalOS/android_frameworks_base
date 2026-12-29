@@ -427,8 +427,16 @@
     <!-- To be able to set unrestricted system gesture exclusion rects -->
     <uses-permission android:name="android.permission.SET_UNRESTRICTED_GESTURE_EXCLUSION"/>
 
-    <!-- To show the widgets of FundamentalIntelligence on the lock screen; that app declares the permission. -->
+    <!-- Guards the services of the apps that supply widgets for the lock screen, and the one for its editor. -->
+    <permission android:name="org.fundamentalos.permission.BIND_LOCKSCREEN_WIDGETS"
+        android:protectionLevel="signature" />
     <uses-permission android:name="org.fundamentalos.permission.BIND_LOCKSCREEN_WIDGETS"/>
+
+    <!-- Every app that supplies widgets has to ask for it. What it may show is up to the user. -->
+    <permission android:name="org.fundamentalos.permission.PROVIDE_LOCKSCREEN_WIDGETS"
+        android:protectionLevel="normal"
+        android:label="@string/fundamental_permission_provide_widgets"
+        android:description="@string/fundamental_permission_provide_widgets_description" />
 
     <!-- Motion Cues -->
     <uses-permission android:name="android.permission.BIND_MOTION_CUES_SERVICE"/>
@@ -1254,6 +1262,13 @@
         <service
             android:name="com.android.systemui.communal.widgets.GlanceableHubWidgetManagerService"
             android:exported="false" />
+
+        <!-- Hands the widgets of the lock screen to its editor. It answers for the user who asks. -->
+        <service
+            android:name=".fundamental.widgets.WidgetHostService"
+            android:exported="true"
+            android:singleUser="true"
+            android:permission="org.fundamentalos.permission.BIND_LOCKSCREEN_WIDGETS" />
 
         <!-- Doze with notifications, run in main sysui process for every user  -->
         <service

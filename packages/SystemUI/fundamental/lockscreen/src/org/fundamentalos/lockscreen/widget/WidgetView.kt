@@ -17,57 +17,29 @@
 package org.fundamentalos.lockscreen.widget
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import org.fundamentalos.lockscreen.BatteryInfo
 import org.fundamentalos.lockscreen.LockscreenState
 import org.fundamentalos.lockscreen.config.Widget
-import org.fundamentalos.ui.component.Ring
-import org.fundamentalos.ui.foundation.textStyle
 import org.fundamentalos.ui.material.material
 
 @Composable
 fun WidgetView(w: Widget, state: LockscreenState) = when (w) {
-    Widget.Battery -> BatteryWidget(state.battery)
     is Widget.App -> AppWidget(w.component)
     is Widget.Provided -> ProvidedWidget(w, state.content(w.id), state.clock, Modifier.size(w.width, CELL))
-}
-
-@Composable
-private fun BatteryWidget(b: BatteryInfo) {
-    Box(Modifier.size(CELL).material(), Alignment.Center) {
-        Ring(b.percent / 100f, Modifier.size(CELL))
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText("${b.percent}", style = textStyle(20f, 600))
-            if (b.charging) Canvas(Modifier.size(9.dp, 10.dp)) {
-                val p = androidx.compose.ui.graphics.Path()
-                p.moveTo(size.width * .6f, 0f); p.lineTo(0f, size.height * .58f); p.lineTo(size.width * .45f, size.height * .58f)
-                p.lineTo(size.width * .4f, size.height); p.lineTo(size.width, size.height * .4f); p.lineTo(size.width * .55f, size.height * .4f)
-                p.close()
-                drawPath(p, Color.White)
-            }
-        }
-    }
 }
 
 /** The app's symbol cut out of a disc. Only the disc while it is loaded, or if the app is gone. */
