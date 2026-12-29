@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,11 +17,19 @@
 
 package com.android.compose.snapshot
 
+import androidx.compose.runtime.AbstractApplier
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Composition
+import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,5 +86,75 @@ class ObserveReadsTest {
         rule.waitForIdle()
         assertThat(observedStateOuter).isEqualTo(20)
         assertThat(observedStateInner).isEqualTo(2 to 20)
+    }
+
+    @Test
+    fun forgottenBeforeFirstRun_doesNotRun() {
+        val dispatcher = QueueDispatcher()
+        val composition = Composition(UnitApplier(), Recomposer(dispatcher))
+        var runs = 0
+        composition.setContent { ObserveReadsRoot { ObserveReads { runs++ } } }
+
+        composition.dispose()
+        dispatcher.runAll()
+
+        assertThat(runs).isEqualTo(0)
+    }
+
+    @Test
+    fun forgottenAfterInvalidation_doesNotRunAgain() {
+        val dispatcher = QueueDispatcher()
+        val composition = Composition(UnitApplier(), Recomposer(dispatcher))
+        var state by mutableIntStateOf(0)
+        val keptStates = mutableListOf<Int>()
+        val removedStates = mutableListOf<Int>()
+        val keptBlock: () -> Unit = { keptStates += state }
+        val removedBlock: () -> Unit = { removedStates += state }
+        fun content(showRemoved: Boolean): @Composable () -> Unit = {
+            ObserveReadsRoot {
+                ObserveReads(keptBlock)
+                if (showRemoved) {
+                    ObserveReads(removedBlock)
+                }
+            }
+        }
+        composition.setContent(content(showRemoved = true))
+        dispatcher.runAll()
+        assertThat(removedStates).containsExactly(0)
+
+        // Invalidate both scopes, then forget one of them before the observer notifies them.
+        state = 1
+        Snapshot.sendApplyNotifications()
+        composition.setContent(content(showRemoved = false))
+        dispatcher.runAll()
+
+        assertThat(keptStates).containsExactly(0, 1).inOrder()
+        assertThat(removedStates).containsExactly(0)
+        composition.dispose()
+    }
+
+    /** Runs what was dispatched only when [runAll] is called. */
+    private class QueueDispatcher : CoroutineDispatcher() {
+        private val queue = ArrayDeque<Runnable>()
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            queue.addLast(block)
+        }
+
+        fun runAll() {
+            while (queue.isNotEmpty()) queue.removeFirst().run()
+        }
+    }
+
+    private class UnitApplier : AbstractApplier<Unit>(Unit) {
+        override fun insertTopDown(index: Int, instance: Unit) {}
+
+        override fun insertBottomUp(index: Int, instance: Unit) {}
+
+        override fun remove(index: Int, count: Int) {}
+
+        override fun move(from: Int, to: Int, count: Int) {}
+
+        override fun onClear() {}
     }
 }

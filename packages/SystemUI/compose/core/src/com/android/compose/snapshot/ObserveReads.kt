@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -104,17 +105,37 @@ private class ObserveScope(
     private val wrapper: SnapshotStateObserverWrapper,
     private val block: () -> Unit,
 ) : RememberObserver {
+    /**
+     * Identifies the current time this scope is remembered, `null` while it is not. Only used on
+     * the applying thread.
+     */
+    private var rememberToken: Any? = null
+
     override fun onRemembered() {
-        wrapper.executor(::observeReads)
+        val token = Any()
+        rememberToken = token
+        wrapper.executor {
+            // Skip this run if we were forgotten in the meantime, even if we were remembered again
+            // since then: that posted a run of its own.
+            if (rememberToken === token) {
+                observeReads()
+            }
+        }
     }
 
+    // onRemembered() was not called, so there is nothing to undo.
     override fun onAbandoned() {}
 
     override fun onForgotten() {
+        rememberToken = null
         wrapper.observer.clear(this)
     }
 
     fun observeReads() {
+        // The observer can still notify a scope that was invalidated right before it was cleared.
+        // Observing again would then register reads that nobody clears any more.
+        if (rememberToken == null) return
+
         wrapper.observer.observeReads(
             scope = this,
             onValueChangedForScope = OnValueChangedForScope,
