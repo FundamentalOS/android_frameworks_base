@@ -1,5 +1,6 @@
 //
 // Copyright (C) 2018 The Android Open Source Project
+// Copyright (C) 2026 FundamentalOS
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -473,6 +474,8 @@ java_defaults {
         "-Xjvm-default=all",
         "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
         "-P plugin:androidx.compose.compiler.plugins.kotlin:sourceInformation=true",
+        // The shapes library of FundamentalUi comes with the metadata of a newer Kotlin.
+        "-Xskip-metadata-version-check",
     ],
     plugins: [
         "androidx.room_room-compiler-plugin",
@@ -508,6 +511,7 @@ android_library {
         "src/**/I*.aidl",
         "compose/features/src/**/*.kt",
         "compose/facade/enabled/src/**/*.kt",
+        "fundamental/integration/src/**/*.kt",
     ] + select(product_variable("debuggable"), {
         true: [":DebugJavaFiles"],
         false: [":ReleaseJavaFiles"],
@@ -520,6 +524,9 @@ android_library {
         "//frameworks/libs/systemui:contextualeducationlib",
         "//frameworks/libs/systemui:iconloader_base",
         "BiometricsSharedLib",
+        "FundamentalLockscreen",
+        "FundamentalLockscreenContract",
+        "FundamentalUi",
         "LowLightDreamLib",
         "PlatformAnimationLib",
         "PlatformComposeCore",

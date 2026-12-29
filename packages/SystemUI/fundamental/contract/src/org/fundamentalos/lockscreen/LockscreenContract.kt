@@ -20,7 +20,7 @@ package org.fundamentalos.lockscreen
 object LockscreenContract {
     /** Settings.Secure, per user: the lock screen as the editor saved it, see LockscreenConfig.toJson(). */
     const val SETTING_CONFIG = "fundamental_lockscreen_config"
-    /** Settings.Secure, per user: 1 shows this lock screen, 0 that of AOSP. */
+    /** Settings.Secure, per user: 1 shows this lock screen, which is the default, 0 that of AOSP. */
     const val SETTING_ENABLED = "fundamental_lockscreen_enabled"
 
     /** Starts the editor. The phone has to be unlocked. */

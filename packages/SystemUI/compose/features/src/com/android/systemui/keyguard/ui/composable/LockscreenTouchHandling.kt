@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -28,8 +29,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -42,16 +45,22 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.plugins.keyguard.VRectF
 import com.android.systemui.res.R
 
-/** Container for lockscreen content that handles inputs including long-press and double tap. */
+/**
+ * Container for lockscreen content that handles inputs including long-press and double tap.
+ *
+ * @param onLongPress takes the place of the settings menu, and is also called while that is disabled.
+ */
 @Composable
 fun LockscreenTouchHandling(
     viewModelFactory: KeyguardTouchHandlingViewModel.Factory,
     modifier: Modifier = Modifier,
+    onLongPress: (() -> Unit)? = null,
     content: @Composable BoxScope.(onSettingsMenuPlaces: (coordinates: VRectF) -> Unit) -> Unit,
 ) {
     val viewModel = rememberViewModel("LockscreenLongPress") { viewModelFactory.create() }
     val (settingsMenuBounds, setSettingsMenuBounds) = remember { mutableStateOf(VRectF.ZERO) }
     val interactionSource = remember { MutableInteractionSource() }
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
     val openCommunalHubA11yActionLabel =
         stringResource(R.string.accessibility_action_open_communal_hub)
     val customizeLockscreenA11yActionLabel =
@@ -76,7 +85,10 @@ fun LockscreenTouchHandling(
                         onTap = { viewModel.onClick(it.x, it.y) },
                         onDoubleTap = { viewModel.onDoubleTap(it.x, it.y) },
                         onLongPress = {
-                            if (viewModel.isLongPressHandlingEnabled) {
+                            val customOnLongPress = currentOnLongPress
+                            if (customOnLongPress != null) {
+                                customOnLongPress()
+                            } else if (viewModel.isLongPressHandlingEnabled) {
                                 viewModel.onLongPress()
                             }
                         },
@@ -94,10 +106,12 @@ fun LockscreenTouchHandling(
                 .indication(interactionSource, null)
                 .semantics {
                     val actions = mutableListOf<CustomAccessibilityAction>()
-                    if (viewModel.isLongPressHandlingEnabled) {
+                    val customOnLongPress = currentOnLongPress
+                    if (customOnLongPress != null || viewModel.isLongPressHandlingEnabled) {
                         actions.add(
                             CustomAccessibilityAction(customizeLockscreenA11yActionLabel) {
-                                viewModel.openKeyguardSettingsPopupMenu()
+                                customOnLongPress?.invoke()
+                                    ?: viewModel.openKeyguardSettingsPopupMenu()
                                 true
                             }
                         )

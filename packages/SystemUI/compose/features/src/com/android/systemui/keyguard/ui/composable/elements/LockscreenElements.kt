@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
  * except in compliance with the License. You may obtain a copy of the License at
@@ -22,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.Key
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.fundamental.FundamentalLockscreen
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardClockViewModel
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
@@ -40,6 +42,7 @@ constructor(
     private val builder: LockscreenElementFactoryImpl.Builder,
     private val keyguardClockViewModel: KeyguardClockViewModel,
     private val elementProviders: Lazy<Set<@JvmSuppressWildcards LockscreenElementProvider>>,
+    private val fundamentalLockscreen: FundamentalLockscreen,
     @param:KeyguardBlueprintLog private val blueprintLog: LogBuffer,
 ) {
     private val logger = Logger(blueprintLog, LockscreenElements::class.simpleName!!)
@@ -65,9 +68,11 @@ constructor(
     @Composable
     fun rememberElementFactory(): LockscreenElementFactoryImpl {
         val currentClock by keyguardClockViewModel.currentClock.collectAsStateWithLifecycle()
+        val isFundamental by fundamentalLockscreen.isEnabled.collectAsStateWithLifecycle()
         val providers =
             listOf(
                 *elementProviders.get().toTypedArray(),
+                *(if (isFundamental) fundamentalLockscreen.providers else emptyList()).toTypedArray(),
                 currentClock?.smallClock?.layout,
                 currentClock?.largeClock?.layout,
             )

@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,6 +21,7 @@ import com.android.keyguard.logging.ScrimLogger
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.fundamental.backdrop.DozeScrim
 import com.android.systemui.keyguard.data.repository.DEFAULT_REVEAL_DURATION
 import com.android.systemui.keyguard.data.repository.LightRevealScrimRepository
 import com.android.systemui.keyguard.data.repository.MINMODE_REVEAL_DURATION
@@ -39,11 +41,11 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 
 @SysUISingleton
 class LightRevealScrimInteractor
@@ -56,6 +58,7 @@ constructor(
     private val powerInteractor: Lazy<PowerInteractor>,
     @Background backgroundDispatcher: CoroutineDispatcher,
     private val minModeManagerOptional: Optional<MinModeManager>,
+    private val fundamentalDozeScrim: DozeScrim,
 ) {
     private val minModeManager = minModeManagerOptional.orElse(null)
 
@@ -129,8 +132,11 @@ constructor(
                             if (isInTransition) {
                                 flowOf(1f)
                             } else {
-                                repository.useDarkWallpaperScrim.map { useDarkScrim ->
-                                    if (useDarkScrim) 0.64f else 0.4f
+                                combine(
+                                    repository.useDarkWallpaperScrim,
+                                    fundamentalDozeScrim.alpha,
+                                ) { useDarkScrim, fundamentalAlpha ->
+                                    fundamentalAlpha ?: if (useDarkScrim) 0.64f else 0.4f
                                 }
                             }
                         }
