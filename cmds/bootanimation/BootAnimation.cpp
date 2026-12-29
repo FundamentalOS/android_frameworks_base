@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2007 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -727,6 +728,15 @@ void BootAnimation::projectSceneToWindow(const Display& display) {
     ATRACE_CALL();
     glViewport(0, 0, display.width, display.height);
     glScissor(0, 0, display.width, display.height);
+}
+
+void BootAnimation::projectAnimationToWindow(const Animation& animation, const Display& display) {
+    ATRACE_CALL();
+    const float scale = fmin(static_cast<float>(display.width) / animation.width,
+                             static_cast<float>(display.height) / animation.height);
+    const int width = lroundf(animation.width * scale);
+    const int height = lroundf(animation.height * scale);
+    glViewport((display.width - width) / 2, (display.height - height) / 2, width, height);
 }
 
 void BootAnimation::resizeSurface(int newWidth, int newHeight, Display& display) {
@@ -1848,6 +1858,9 @@ bool BootAnimation::playAnimation(const Animation& animation) {
                     handleViewport(frameDuration, display);
                     glClear(GL_COLOR_BUFFER_BIT);
 
+                    // The background covers the whole display, the frame maybe only a part of it.
+                    projectAnimationToWindow(animation, display);
+
                     glUseProgram(mImageShader);
                     glUniform1i(mImageTextureLocation, 0);
                     glUniform1f(mImageFadeLocation, fade);
@@ -1874,6 +1887,7 @@ bool BootAnimation::playAnimation(const Animation& animation) {
                     glEnable(GL_BLEND);
                     glDrawArrays(GL_TRIANGLES, 0, 6);
                     glDisable(GL_BLEND);
+                    projectSceneToWindow(display);
 
                     if (mClockEnabled && mTimeIsAccurate && validClock(part)) {
                         drawClock(animation.clockFont, part.clockPosX, part.clockPosY, display);

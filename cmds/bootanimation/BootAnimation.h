@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2007 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -272,6 +273,9 @@ private:
     ui::Size limitSurfaceSize(int width, int height) const;
     void resizeSurface(int newWidth, int newHeight, Display& display);
     void projectSceneToWindow(const Display& display);
+    // Limits drawing to the largest area in the middle of the display that has the aspect ratio of
+    // the animation.
+    void projectAnimationToWindow(const Animation& animation, const Display& display);
     void rotateAwayFromNaturalOrientationIfNeeded(Display& display);
     ui::Rotation parseOrientationProperty();
     void configureDisplayAndLayerStack(const Display& display, ui::LayerStack layerStack);
