@@ -62,7 +62,7 @@ class LiveBackdrop : Backdrop {
     /** What was shown before. Kept for one more picture, so that nothing that is being drawn changes. */
     @Volatile private var previous: Map<Material, ImageBitmap> = emptyMap()
 
-    private val _wanted = MutableStateFlow(setOf(Material.Text, Material.Control))
+    private val _wanted = MutableStateFlow(ALWAYS)
     /** The materials that are in use. */
     val wanted: StateFlow<Set<Material>> = _wanted.asStateFlow()
 
@@ -76,6 +76,9 @@ class LiveBackdrop : Backdrop {
         if (m !in _wanted.value) _wanted.update { it + m }
         return pictures[m] ?: PLAIN.getOrPut(m) { onePixel(plain(m)) }
     }
+
+    /** Has all of [materials] made from the next picture on; null: only what the lock screen itself needs. */
+    fun want(materials: Collection<Material>?) = _wanted.update { if (materials == null) ALWAYS else it + materials }
 
     fun lacks(materials: Set<Material>): Boolean = !pictures.keys.containsAll(materials)
 
@@ -105,6 +108,7 @@ class LiveBackdrop : Backdrop {
     }
 
     companion object {
+        private val ALWAYS = setOf(Material.Text, Material.Control)
         /** [soft] is only blurred. */
         private val SOFT = Material(1f, 1f, 0f)
         /** Only used while drawing, which is on the main thread. */

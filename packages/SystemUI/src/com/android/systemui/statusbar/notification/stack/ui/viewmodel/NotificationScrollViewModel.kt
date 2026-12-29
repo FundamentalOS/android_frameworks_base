@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -37,6 +38,7 @@ import com.android.systemui.common.ui.ConfigurationState
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.fundamental.editor.EditSession
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.log.table.Diffable
@@ -113,6 +115,7 @@ constructor(
     @ShadeDisplayAware configurationInteractor: ConfigurationInteractor,
     @ShadeDisplayAware private val context: Context,
     @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
+    editSession: EditSession,
 ) :
     ActivatableFlowDumper by ActivatableFlowDumperImpl(dumpManager, "NotificationScrollViewModel"),
     ExclusiveActivatable() {
@@ -396,6 +399,8 @@ constructor(
                     !isBouncerShowing &&
                     !(isInQuickSettingsScene && notifFocusableWithQsOpen())
             }
+            // While the lock screen is edited, they are hidden.
+            .combine(editSession.isEditing) { isInteractive, isEditing -> isInteractive && !isEditing }
             .distinctUntilChanged()
             .dumpWhileCollecting("interactive")
 
@@ -568,7 +573,8 @@ constructor(
      * TODO(b/338590620): Migrate alphas from [SharedNotificationContainerViewModel] into this flow
      */
     val maxAlpha: Flow<Float> =
-        stackAppearanceInteractor.alphaForBrightnessMirror.dumpValue("maxAlpha")
+        combine(stackAppearanceInteractor.alphaForBrightnessMirror, editSession.othersAlpha, ::minOf)
+            .dumpWhileCollecting("maxAlpha")
 
     /** Scroll state of the notification shade. */
     val shadeScrollState: Flow<ShadeScrollState> = stackAppearanceInteractor.shadeScrollState

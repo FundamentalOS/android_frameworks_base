@@ -26,8 +26,6 @@ object LockscreenContract {
     /** Starts the editor. The phone has to be unlocked. */
     const val ACTION_EDIT = "org.fundamentalos.lockscreen.action.EDIT"
     const val EDITOR_PACKAGE = "org.fundamentalos.themepicker"
-    /** A Messenger. The editor sends an empty message to it once it looks like the lock screen. May be missing. */
-    const val EXTRA_COVERED = "org.fundamentalos.lockscreen.extra.COVERED"
 
     /** The service of SystemUI that hands out an IWidgetHost. Guarded by WidgetContract.PERMISSION_BIND. */
     const val WIDGET_HOST_PACKAGE = "com.android.systemui"

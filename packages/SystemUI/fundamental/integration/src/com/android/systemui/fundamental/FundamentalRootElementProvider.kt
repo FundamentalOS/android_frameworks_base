@@ -19,6 +19,8 @@ package com.android.systemui.fundamental
 import android.content.Context
 import androidx.annotation.DimenRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,15 +31,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.coerceAtLeast
@@ -47,6 +58,7 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.fundamental.editor.LockscreenEditorHost
 import com.android.systemui.keyguard.ui.composable.LockscreenTouchHandling
 import com.android.systemui.keyguard.ui.composable.elements.LockIconAlignmentLines
 import com.android.systemui.keyguard.ui.composable.trackBurnInParameters
@@ -74,6 +86,7 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.shade.ShadeDisplayAware
 import javax.inject.Inject
 import org.fundamentalos.lockscreen.clock.ClockPart
+import org.fundamentalos.lockscreen.editor.EditorScreen
 import org.fundamentalos.lockscreen.layout.LockscreenFrame
 import org.fundamentalos.lockscreen.layout.drawIn
 import org.fundamentalos.lockscreen.layout.rememberBackdropState
@@ -85,6 +98,11 @@ import org.fundamentalos.lockscreen.part.cornerButton
 import org.fundamentalos.lockscreen.widget.LocalAppContext
 import org.fundamentalos.lockscreen.widget.WidgetsPart
 import org.fundamentalos.ui.material.LocalBackdrop
+
+private val LocalOthersAlpha = compositionLocalOf<State<Float>> { mutableFloatStateOf(1f) }
+
+/** In milliseconds. */
+private const val OTHERS_MILLIS = 200
 
 /**
  * The layout of our lock screen. The regions keep the keys of AOSP, because the transitions to the home screen, the
@@ -122,7 +140,7 @@ constructor(
         override fun LockscreenScope<ElementContentScope>.LockscreenElement() = content()
     }
 
-    /** Four layers, one on top of the other. */
+    /** One layer on top of the other. */
     @Composable
     private fun LockscreenScope<ContentScope>.Root() {
         val model = rememberViewModel("FundamentalLockscreen") { modelFactory.create() }
@@ -133,6 +151,7 @@ constructor(
         val isBlurredBehindShade = booleanResource(R.bool.config_supportBlurredWallpaper)
         val nonAuthUI = context.nonAuthUI
         ReportLayout(system, host.frame)
+        val others = othersAlpha(model)
 
         LockscreenTouchHandling(
             system.touchHandlingFactory,
@@ -141,20 +160,61 @@ constructor(
                 .graphicsLayer { alpha = if (contentScope.isHidden(isBlurredBehindShade)) 0f else 1f }
                 .then(press.modifier),
             onLongPress = model::onLongPress,
+            isEnabled = model.editor == null,
         ) {
-            CompositionLocalProvider(LocalBackdrop provides lit, LocalLockscreenHost provides host) {
+            CompositionLocalProvider(LocalBackdrop provides lit, LocalLockscreenHost provides host, LocalOthersAlpha provides others) {
                 with(scopeFactory.create(contentScope, context.forElements(system))) {
-                    LockscreenElement(LockscreenElementKeys.StatusBar)
                     LockscreenElement(Region.Upper, Modifier.fillMaxSize().then(nonAuthUI))
                     // Here are the messages about the fingerprint and the face, so it stays when only those are to be
                     // seen.
                     LockscreenElement(Region.Lower, Modifier.fillMaxSize())
-                    // Last, so that nothing lies on top of the sensor. It does not move with the rest.
-                    LockscreenElement(LockIcon, Modifier.placeAtSensor(host.sensor))
+                    // Above both, so that nothing lies on top of the sensor. It does not move with the rest.
+                    LockscreenElement(LockIcon, Modifier.placeAtSensor(host.sensor).unlessEdited(model))
+                    model.editor?.let { Editor(it, model) }
+                    LockscreenElement(LockscreenElementKeys.StatusBar)
                 }
             }
         }
     }
+
+    /** Takes every touch, also where there is nothing to edit. */
+    @Composable
+    private fun Editor(editor: LockscreenEditorHost, model: FundamentalLockscreenViewModel) =
+        key(editor) {
+            val touches =
+                Modifier.pointerInput(editor) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent(PointerEventPass.Initial)
+                            editor.onTouch()
+                        }
+                    }
+                }
+            Box(Modifier.fillMaxSize().then(touches)) {
+                CompositionLocalProvider(LocalAppContext provides model.appContext) { EditorScreen(editor) }
+            }
+        }
+
+    /** What cannot be edited fades out for the editor. The notifications are a view that has to be told. */
+    @Composable
+    private fun othersAlpha(model: FundamentalLockscreenViewModel): State<Float> {
+        val alpha = animateFloatAsState(if (model.hidesOthers) 0f else 1f, tween(OTHERS_MILLIS))
+        LaunchedEffect(alpha) { snapshotFlow { alpha.value }.collect(model::onOthersAlpha) }
+        DisposableEffect(model) { onDispose { model.onOthersAlpha(1f) } }
+        return alpha
+    }
+
+    @Composable
+    private fun Modifier.fadeWithOthers(): Modifier {
+        val others = LocalOthersAlpha.current
+        return graphicsLayer { alpha = others.value }
+    }
+
+    /** From the frame on in which the editor draws the same. */
+    @Composable
+    private fun Modifier.unlessEdited(model: FundamentalLockscreenViewModel): Modifier =
+        graphicsLayer { alpha = if (model.isEditorShown) 0f else 1f }
+            .then(if (model.isEditorShown) Modifier.clearAndSetSemantics {} else Modifier)
 
     /** Lock, date, clock, widgets, and what the system draws below them. */
     @Composable
@@ -164,12 +224,15 @@ constructor(
         val f = host.frame
         // The shade is behind the layer that moves, so it stays where it is.
         val shade = model.backdrop?.let { b -> Modifier.topShade(b) { 1 - model.clock.doze() } } ?: Modifier
-        Box(Modifier.fillMaxSize().then(shade).then(host.drawIn)) {
-            LockPart(f, model, onTap = model::onLockTap)
-            DatePart(f, model)
-            ClockPart(f, model)
-            CompositionLocalProvider(LocalAppContext provides model.appContext) {
-                WidgetsPart(f, model, onTap = model::onWidgetTap)
+        Box(Modifier.fillMaxSize().unlessEdited(model).then(shade))
+        Box(Modifier.fillMaxSize().then(host.drawIn)) {
+            Box(Modifier.fillMaxSize().unlessEdited(model)) {
+                LockPart(f, model, onTap = model::onLockTap)
+                DatePart(f, model)
+                ClockPart(f, model)
+                CompositionLocalProvider(LocalAppContext provides model.appContext) {
+                    WidgetsPart(f, model, onTap = model::onWidgetTap)
+                }
             }
             // The icons of the always-on display may only be in one of these scenes. Ours is always the one with the
             // small clock, whatever size the setting says: with the large one there would be no room below it.
@@ -177,6 +240,7 @@ constructor(
                 NarrowLayout.SmallClock,
                 {},
                 Modifier.offset(y = f.listTop)
+                    .fadeWithOthers()
                     .fillMaxWidth()
                     .height((f.contentBottom - f.listTop).coerceAtLeast(0.dp)),
                 "FundamentalLockscreen",
@@ -217,9 +281,9 @@ constructor(
         val f = host.frame
         val clock = host.model.clock
         Box(Modifier.fillMaxSize().then(host.drawIn)) {
-            LockscreenElement(Shortcuts.Start, Modifier.cornerButton(f, start = true, clock))
-            LockscreenElement(Shortcuts.End, Modifier.cornerButton(f, start = false, clock))
-            LockscreenElement(LockscreenElementKeys.IndicationArea, Modifier.betweenCornerButtons(f))
+            LockscreenElement(Shortcuts.Start, Modifier.cornerButton(f, start = true, clock).unlessEdited(host.model))
+            LockscreenElement(Shortcuts.End, Modifier.cornerButton(f, start = false, clock).unlessEdited(host.model))
+            LockscreenElement(LockscreenElementKeys.IndicationArea, Modifier.betweenCornerButtons(f).fadeWithOthers())
         }
     }
 

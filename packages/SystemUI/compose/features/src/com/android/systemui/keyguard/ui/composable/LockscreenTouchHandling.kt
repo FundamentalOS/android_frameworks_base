@@ -49,12 +49,14 @@ import com.android.systemui.res.R
  * Container for lockscreen content that handles inputs including long-press and double tap.
  *
  * @param onLongPress takes the place of the settings menu, and is also called while that is disabled.
+ * @param isEnabled if not, all touches are left to the content.
  */
 @Composable
 fun LockscreenTouchHandling(
     viewModelFactory: KeyguardTouchHandlingViewModel.Factory,
     modifier: Modifier = Modifier,
     onLongPress: (() -> Unit)? = null,
+    isEnabled: Boolean = true,
     content: @Composable BoxScope.(onSettingsMenuPlaces: (coordinates: VRectF) -> Unit) -> Unit,
 ) {
     val viewModel = rememberViewModel("LockscreenLongPress") { viewModelFactory.create() }
@@ -69,7 +71,8 @@ fun LockscreenTouchHandling(
     Box(
         modifier =
             modifier
-                .pointerInput(Unit) {
+                .pointerInput(isEnabled) {
+                    if (!isEnabled) return@pointerInput
                     awaitEachGesture {
                         awaitFirstDown(pass = PointerEventPass.Initial)
                         val press = waitForUpOrCancellation(pass = PointerEventPass.Initial)
@@ -80,7 +83,8 @@ fun LockscreenTouchHandling(
                         }
                     }
                 }
-                .pointerInput(Unit) {
+                .pointerInput(isEnabled) {
+                    if (!isEnabled) return@pointerInput
                     detectTapGestures(
                         onTap = { viewModel.onClick(it.x, it.y) },
                         onDoubleTap = { viewModel.onDoubleTap(it.x, it.y) },
@@ -94,7 +98,8 @@ fun LockscreenTouchHandling(
                         },
                     )
                 }
-                .pointerInput(settingsMenuBounds) {
+                .pointerInput(settingsMenuBounds, isEnabled) {
+                    if (!isEnabled) return@pointerInput
                     awaitEachGesture {
                         val pointerInputChange = awaitFirstDown()
                         if (!settingsMenuBounds.contains(pointerInputChange.position)) {
@@ -107,7 +112,10 @@ fun LockscreenTouchHandling(
                 .semantics {
                     val actions = mutableListOf<CustomAccessibilityAction>()
                     val customOnLongPress = currentOnLongPress
-                    if (customOnLongPress != null || viewModel.isLongPressHandlingEnabled) {
+                    if (
+                        isEnabled &&
+                            (customOnLongPress != null || viewModel.isLongPressHandlingEnabled)
+                    ) {
                         actions.add(
                             CustomAccessibilityAction(customizeLockscreenA11yActionLabel) {
                                 customOnLongPress?.invoke()

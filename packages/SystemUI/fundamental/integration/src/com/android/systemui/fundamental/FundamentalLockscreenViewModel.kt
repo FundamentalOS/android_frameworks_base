@@ -26,6 +26,9 @@ import androidx.compose.runtime.snapshots.Snapshot
 import com.android.systemui.dagger.qualifiers.MainImmediate
 import com.android.systemui.fundamental.backdrop.BackdropSource
 import com.android.systemui.fundamental.clock.ClockSource
+import com.android.systemui.fundamental.editor.EditSession
+import com.android.systemui.fundamental.editor.EditStarter
+import com.android.systemui.fundamental.editor.LockscreenEditorHost
 import com.android.systemui.fundamental.entry.LockSource
 import com.android.systemui.fundamental.widgets.WidgetSource
 import com.android.systemui.keyguard.ui.viewmodel.DeviceEntryIconViewModel
@@ -71,7 +74,9 @@ constructor(
     private val lockSource: LockSource,
     private val widgetSource: WidgetSource,
     private val backdropSource: BackdropSource,
-    private val editor: EditorStarter,
+    private val editStarter: EditStarter,
+    private val editSession: EditSession,
+    private val editorHostFactory: LockscreenEditorHost.Factory,
     private val falsingManager: FalsingManager,
     private val smartspace: LockscreenSmartspaceController,
     private val zenMode: ZenModeInteractor,
@@ -106,6 +111,18 @@ constructor(
     /** In pixels of the window; null: there is no sensor under the display, or it is not known yet. */
     val sensor by deviceEntryIconViewModel.udfpsLocation.hydratedStateOf()
 
+    /** Not null while the lock screen is edited. */
+    var editor by mutableStateOf<LockscreenEditorHost?>(null)
+        private set
+
+    /** The editor draws everything that can be edited, in the same places. */
+    val isEditorShown: Boolean
+        get() = editor?.isReady == true
+
+    /** Whether what cannot be edited, such as the notifications, is out of the way. */
+    val hidesOthers: Boolean
+        get() = editor?.isLeaving == false
+
     private val isLit: Boolean
         get() = doze < .5f
 
@@ -129,10 +146,8 @@ constructor(
     /** On the background, where nothing else has taken the touch. */
     fun onLongPress() {
         if (!isLit || falsingManager.isFalseLongTap(FalsingManager.LOW_PENALTY)) return
-        scope?.launch {
-            if (editor.start() == EditorStarter.Result.Locked) {
-                ticker.show(context.getString(LockscreenR.string.fundamental_unlock_to_edit))
-            }
+        if (editStarter.start() == EditStarter.Result.Locked) {
+            scope?.launch { ticker.show(context.getString(LockscreenR.string.fundamental_unlock_to_edit)) }
         }
     }
 
@@ -145,12 +160,30 @@ constructor(
             launch { clockSource.keepClocks() }
             launch(mainImmediate) { keepSmartspace() }
             launch { announceDoNotDisturb() }
+            launch { editStarter.run() }
+            launch(mainImmediate) { keepEditor() }
         }
     }
 
     override suspend fun onDeactivated() {
         scope = null
+        if (editor != null) editSession.end()
+        closeEditor()
     }
+
+    private suspend fun keepEditor() {
+        editSession.isEditing.collect { isEditing ->
+            closeEditor()
+            if (isEditing) editor = editorHostFactory.create(this)
+        }
+    }
+
+    private fun closeEditor() {
+        editor?.close()
+        editor = null
+    }
+
+    fun onOthersAlpha(alpha: Float) = editSession.setOthersAlpha(alpha)
 
     private fun contextOf(user: Int): Context = context.createContextAsUser(UserHandle.of(user), 0)
 

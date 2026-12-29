@@ -32,10 +32,12 @@ import org.fundamentalos.lockscreen.config.LockscreenConfig
 @SysUISingleton
 class ConfigSource
 @Inject
-constructor(@Application scope: CoroutineScope, settings: SecureSettingsRepository) {
+constructor(@Application scope: CoroutineScope, private val settings: SecureSettingsRepository) {
     val config: StateFlow<LockscreenConfig> =
         settings
             .stringSetting(LockscreenContract.SETTING_CONFIG, null)
             .map(LockscreenConfig::fromJson)
             .stateIn(scope, SharingStarted.Eagerly, LockscreenConfig())
+
+    suspend fun save(config: LockscreenConfig) = settings.setString(LockscreenContract.SETTING_CONFIG, config.toJson())
 }

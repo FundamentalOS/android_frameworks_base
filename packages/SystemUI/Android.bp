@@ -526,6 +526,7 @@ android_library {
         "BiometricsSharedLib",
         "FundamentalLockscreen",
         "FundamentalLockscreenContract",
+        "FundamentalLockscreenEditor",
         "FundamentalUi",
         "LowLightDreamLib",
         "PlatformAnimationLib",

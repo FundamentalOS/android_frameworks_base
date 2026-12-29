@@ -1,6 +1,5 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
- * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,7 +21,6 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
-import com.android.systemui.fundamental.isLockscreenEditor
 import com.android.systemui.keyguard.data.model.ShowWhenLockedActivityInfoModel
 import com.android.systemui.keyguard.data.repository.KeyguardOcclusionRepository
 import com.android.systemui.keyguard.domain.model.OcclusionStateModel
@@ -39,12 +37,10 @@ import com.android.systemui.util.kotlin.sample
 import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -209,24 +205,6 @@ constructor(
                 initialValue =
                     isKeyguardOccluded(isShowWhenLockedActivityOnTop.value, isGoneOrAsleep.value),
             )
-
-    /** Whether the editor of our lock screen is what occludes it, or was the last to do so. */
-    val isLastOccluderEditor: StateFlow<Boolean> =
-        showWhenLockedActivityInfo
-            .filter { it.isOnTop }
-            .map { it.taskInfo.isLockscreenEditor() }
-            .stateIn(applicationScope, SharingStarted.Eagerly, false)
-
-    /**
-     * Whether the editor of our lock screen is what can be seen on top of it at the moment. That
-     * begins later and ends earlier than its activity.
-     */
-    val isOccludedByEditor: Flow<Boolean> by lazy {
-        combine(sceneInteractor.get().currentScene, isLastOccluderEditor) { scene, isEditor ->
-                scene == Scenes.Occluded && isEditor
-            }
-            .distinctUntilChanged()
-    }
 
     /** The unified semantic state of occlusion, derived from WindowManager task info. */
     val occlusionState: StateFlow<OcclusionStateModel> =
