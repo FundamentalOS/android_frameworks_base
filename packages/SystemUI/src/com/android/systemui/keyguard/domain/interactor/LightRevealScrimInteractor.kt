@@ -21,6 +21,7 @@ import com.android.keyguard.logging.ScrimLogger
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.doze.DozeWallpaperCover
 import com.android.systemui.fundamental.backdrop.DozeScrim
 import com.android.systemui.keyguard.data.repository.DEFAULT_REVEAL_DURATION
 import com.android.systemui.keyguard.data.repository.LightRevealScrimRepository
@@ -42,10 +43,13 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.scan
 
 @SysUISingleton
 class LightRevealScrimInteractor
@@ -59,6 +63,7 @@ constructor(
     @Background backgroundDispatcher: CoroutineDispatcher,
     private val minModeManagerOptional: Optional<MinModeManager>,
     private val fundamentalDozeScrim: DozeScrim,
+    private val dozeWallpaperCover: DozeWallpaperCover,
 ) {
     private val minModeManager = minModeManagerOptional.orElse(null)
 
@@ -108,6 +113,41 @@ constructor(
     val lightRevealEffect: Flow<LightRevealEffect> =
         transitionInteractor.startedKeyguardTransitionStep.sample(repository.revealEffect)
 
+    private data class ScrimPhase(
+        /** An app is on its way out behind the scrim. */
+        val isInTransition: Boolean = false,
+        /**
+         * The wallpaper was hidden by such a transition and will have to be hidden again soon, see
+         * [DozeWallpaperCover]. Showing it in between would make it come and go twice.
+         */
+        val staysCovered: Boolean = false,
+    )
+
+    private val scrimPhase: Flow<ScrimPhase> =
+        combine(
+                anyOf(
+                    transitionInteractor.isInTransition(
+                        edge = Edge.create(Scenes.Gone, KeyguardState.AOD),
+                        edgeWithoutSceneContainer =
+                            Edge.create(KeyguardState.GONE, KeyguardState.AOD),
+                    ),
+                    transitionInteractor.isInTransition(
+                        Edge.create(KeyguardState.OCCLUDED, KeyguardState.AOD)
+                    ),
+                ),
+                dozeWallpaperCover.isExpected,
+                ::Pair,
+            )
+            .scan(ScrimPhase()) { previous, (isInTransition, isExpected) ->
+                ScrimPhase(
+                    isInTransition,
+                    isExpected &&
+                        (isInTransition || previous.isInTransition || previous.staysCovered),
+                )
+            }
+            .drop(1)
+            .distinctUntilChanged()
+
     /** Limit the max alpha for the scrim to allow for some transparency */
     val maxAlpha: Flow<Float> =
         repository.wallpaperSupportsAmbientMode
@@ -115,31 +155,26 @@ constructor(
                 if (!wallpaperSupportsAmbientMode) {
                     flowOf(1f)
                 } else {
-                    anyOf(
-                            transitionInteractor.isInTransition(
-                                edge = Edge.create(Scenes.Gone, KeyguardState.AOD),
-                                edgeWithoutSceneContainer =
-                                    Edge.create(KeyguardState.GONE, KeyguardState.AOD),
-                            ),
-                            transitionInteractor.isInTransition(
-                                Edge.create(KeyguardState.OCCLUDED, KeyguardState.AOD)
-                            ),
-                        )
-                        .flatMapLatest { isInTransition ->
-                            // During transitions like GONE->AOD, surfaces like the launcher may be
-                            // visible until WM is told to hide them, which occurs at the end of the
-                            // animation. Use an opaque scrim until this transition is complete.
-                            if (isInTransition) {
-                                flowOf(1f)
-                            } else {
-                                combine(
-                                    repository.useDarkWallpaperScrim,
-                                    fundamentalDozeScrim.alpha,
-                                ) { useDarkScrim, fundamentalAlpha ->
+                    scrimPhase.flatMapLatest { phase ->
+                        // During transitions like GONE->AOD, surfaces like the launcher may be
+                        // visible until WM is told to hide them, which occurs at the end of the
+                        // animation. Use an opaque scrim until this transition is complete.
+                        if (phase.isInTransition) {
+                            flowOf(1f)
+                        } else {
+                            combine(
+                                repository.useDarkWallpaperScrim,
+                                fundamentalDozeScrim.alpha,
+                                dozeWallpaperCover.isCovering,
+                            ) { useDarkScrim, fundamentalAlpha, isCovering ->
+                                if (isCovering || phase.staysCovered) {
+                                    DozeWallpaperCover.COVERING_ALPHA
+                                } else {
                                     fundamentalAlpha ?: if (useDarkScrim) 0.64f else 0.4f
                                 }
                             }
                         }
+                    }
                 }
             }
             .flowOn(backgroundDispatcher)

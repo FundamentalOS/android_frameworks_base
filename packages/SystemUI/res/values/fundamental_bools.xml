@@ -15,6 +15,11 @@
      limitations under the License.
 -->
 <resources>
+    <!-- Whether the wallpaper on the always-on display is hidden while the display changes to its
+         low power mode. For panels that show one wrong frame during that change: it cannot be seen
+         on black pixels. Only has an effect with config_dozeSupportsAodWallpaper. -->
+    <bool name="config_dozeHideWallpaperForLowPowerSwitch">false</bool>
+
     <!-- FundamentalOS: keep the lock-screen date/weather row centred below the large
          clock regardless of the AOSP font/display-size breaking heuristic. Clocks that
          want the row positioned differently (e.g. the Words clock left-aligns it) override

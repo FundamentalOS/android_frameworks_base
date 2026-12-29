@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,6 +22,9 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.coroutines.collectValues
+import com.android.systemui.doze.DozeWallpaperCover
+import com.android.systemui.doze.dozeWallpaperCover
+import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.keyguard.data.fakeLightRevealScrimRepository
 import com.android.systemui.keyguard.data.repository.DEFAULT_REVEAL_DURATION
 import com.android.systemui.keyguard.data.repository.MINMODE_REVEAL_DURATION
@@ -216,6 +220,20 @@ class LightRevealScrimInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun maxAlpha_whileTheWallpaperIsCovered() =
+        kosmos.testScope.runTest {
+            val maxAlpha by collectLastValue(underTest.maxAlpha)
+            underTest.setWallpaperSupportsAmbientMode(true)
+            fakeLightRevealScrimRepository.useDarkWallpaperScrim.value = true
+
+            kosmos.dozeWallpaperCover.setCovering(true)
+            assertThat(maxAlpha).isEqualTo(DozeWallpaperCover.COVERING_ALPHA)
+
+            kosmos.dozeWallpaperCover.setCovering(false)
+            assertThat(maxAlpha).isEqualTo(0.64f)
+        }
+
+    @Test
     fun maxAlpha_supportsAmbientModeDuringTransitionIsOpaque() =
         kosmos.testScope.runTest {
             val maxAlpha by collectLastValue(underTest.maxAlpha)
@@ -257,6 +275,26 @@ class LightRevealScrimInteractorTest : SysuiTestCase() {
             )
 
             assertThat(maxAlpha).isEqualTo(1f)
+        }
+
+    @Test
+    @DisableSceneContainer
+    fun maxAlpha_staysCoveredAfterTransitionUntilLowPower() =
+        kosmos.testScope.runTest {
+            val maxAlpha by collectLastValue(underTest.maxAlpha)
+            underTest.setWallpaperSupportsAmbientMode(true)
+            fakeLightRevealScrimRepository.useDarkWallpaperScrim.value = true
+            kosmos.dozeWallpaperCover.setExpected(true)
+
+            fakeKeyguardTransitionRepository.sendTransitionSteps(
+                from = KeyguardState.GONE,
+                to = KeyguardState.AOD,
+                testScope = kosmos.testScope,
+            )
+            assertThat(maxAlpha).isEqualTo(DozeWallpaperCover.COVERING_ALPHA)
+
+            kosmos.dozeWallpaperCover.setExpected(false)
+            assertThat(maxAlpha).isEqualTo(0.64f)
         }
 
     private fun updateWakefulness(goToSleepReason: WakeSleepReason) {

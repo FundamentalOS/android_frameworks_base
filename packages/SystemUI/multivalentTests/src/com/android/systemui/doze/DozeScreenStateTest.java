@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2017 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -36,8 +37,10 @@ import static org.junit.Assert.assertThat;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.anyBoolean;
 import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -67,6 +70,9 @@ import org.mockito.MockitoAnnotations;
 
 import javax.inject.Provider;
 
+import kotlinx.coroutines.flow.MutableStateFlow;
+import kotlinx.coroutines.flow.StateFlowKt;
+
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class DozeScreenStateTest extends SysuiTestCase {
@@ -93,6 +99,9 @@ public class DozeScreenStateTest extends SysuiTestCase {
     private DozeInteractor mDozeInteractor;
     @Mock
     private SelectedUserInteractor mSelectedUserInteractor;
+    @Mock
+    private DozeWallpaperCover mWallpaperCover;
+    private final MutableStateFlow<Boolean> mIsCovering = StateFlowKt.MutableStateFlow(false);
 
     @Before
     public void setUp() throws Exception {
@@ -103,12 +112,19 @@ public class DozeScreenStateTest extends SysuiTestCase {
         when(mAuthController.isUdfpsEnrolled(anyInt())).thenReturn(true);
         when(mUdfpsController.isFingerDown()).thenReturn(false);
 
+        when(mWallpaperCover.isCovering()).thenReturn(mIsCovering);
+        doAnswer(invocation -> {
+            mIsCovering.setValue(invocation.getArgument(0));
+            return null;
+        }).when(mWallpaperCover).setCovering(anyBoolean());
+
         mServiceFake = new DozeServiceFake();
         mHandlerFake = new FakeHandler(Looper.getMainLooper());
         mWakeLock = new WakeLockFake();
         mScreen = new DozeScreenState(mServiceFake, mHandlerFake, mDozeHost, mDozeParameters,
                 mWakeLock, mAuthController, mUdfpsControllerProvider, mDozeLog,
-                mDozeScreenBrightness, mDozeInteractor, mSelectedUserInteractor);
+                mDozeScreenBrightness, mDozeInteractor, mSelectedUserInteractor,
+                mWallpaperCover);
     }
 
     @Test
@@ -212,6 +228,37 @@ public class DozeScreenStateTest extends SysuiTestCase {
 
         mHandlerFake.dispatchQueuedMessages();
         assertThat(mWakeLock.isHeld(), is(false));
+    }
+
+    @Test
+    public void test_coversWallpaperUntilLowPower() {
+        when(mWallpaperCover.isNeeded()).thenReturn(true);
+        when(mDozeParameters.shouldDelayDisplayDozeTransition()).thenReturn(true);
+        mHandlerFake.setMode(QUEUEING);
+
+        mScreen.transitionTo(UNINITIALIZED, INITIALIZED);
+        mHandlerFake.dispatchQueuedMessages();
+        mScreen.transitionTo(INITIALIZED, DOZE_AOD);
+        verify(mWallpaperCover).setExpected(true);
+        verify(mWallpaperCover, never()).setCovering(true);
+
+        mHandlerFake.dispatchQueuedMessages();
+
+        verify(mWallpaperCover).setCovering(true);
+        assertEquals(Display.STATE_DOZE_SUSPEND, mServiceFake.screenState);
+        assertFalse(mIsCovering.getValue());
+    }
+
+    @Test
+    public void test_doesNotCoverWallpaperIfNotNeeded() {
+        when(mWallpaperCover.isNeeded()).thenReturn(false);
+        when(mDozeParameters.shouldDelayDisplayDozeTransition()).thenReturn(true);
+
+        mScreen.transitionTo(UNINITIALIZED, INITIALIZED);
+        mScreen.transitionTo(INITIALIZED, DOZE_AOD);
+
+        verify(mWallpaperCover, never()).setCovering(true);
+        assertEquals(Display.STATE_DOZE_SUSPEND, mServiceFake.screenState);
     }
 
     @Test

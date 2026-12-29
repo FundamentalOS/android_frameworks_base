@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2017 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -85,6 +86,9 @@ public class DozeScreenState implements DozeMachine.Part {
     private final DozeScreenBrightness mDozeScreenBrightness;
     private final SelectedUserInteractor mSelectedUserInteractor;
     private final DozeInteractor mDozeInteractor;
+    private final DozeWallpaperCover mWallpaperCover;
+    private final Runnable mCoverWallpaper;
+    private final Runnable mFinishUncovering;
 
     private int mPendingScreenState = Display.STATE_UNKNOWN;
     private SettableWakeLock mWakeLock;
@@ -101,7 +105,8 @@ public class DozeScreenState implements DozeMachine.Part {
             DozeLog dozeLog,
             DozeScreenBrightness dozeScreenBrightness,
             DozeInteractor dozeInteractor,
-            SelectedUserInteractor selectedUserInteractor) {
+            SelectedUserInteractor selectedUserInteractor,
+            DozeWallpaperCover wallpaperCover) {
         mDozeService = service;
         mHandler = handler;
         mParameters = parameters;
@@ -113,6 +118,9 @@ public class DozeScreenState implements DozeMachine.Part {
         mDozeScreenBrightness = dozeScreenBrightness;
         mSelectedUserInteractor = selectedUserInteractor;
         mDozeInteractor = dozeInteractor;
+        mWallpaperCover = wallpaperCover;
+        mCoverWallpaper = () -> mWallpaperCover.setCovering(true);
+        mFinishUncovering = () -> mWakeLock.setAcquired(false);
 
         updateUdfpsController();
         if (mUdfpsController == null) {
@@ -130,6 +138,7 @@ public class DozeScreenState implements DozeMachine.Part {
 
     @Override
     public void destroy() {
+        cancelWallpaperCover();
         mAuthController.removeCallback(mAuthControllerCallback);
     }
 
@@ -142,6 +151,7 @@ public class DozeScreenState implements DozeMachine.Part {
             // Make sure not to apply the screen state after DozeService was destroyed.
             mPendingScreenState = Display.STATE_UNKNOWN;
             mHandler.removeCallbacks(mApplyPendingScreenState);
+            cancelWallpaperCover();
 
             applyScreenState(screenState);
             mWakeLock.setAcquired(false);
@@ -151,6 +161,10 @@ public class DozeScreenState implements DozeMachine.Part {
         if (screenState == Display.STATE_UNKNOWN) {
             // We'll keep it in the existing state
             return;
+        }
+
+        if (!isLowPower(screenState)) {
+            cancelWallpaperCover();
         }
 
         final boolean messagePending = mHandler.hasCallbacks(mApplyPendingScreenState);
@@ -175,6 +189,11 @@ public class DozeScreenState implements DozeMachine.Part {
             boolean shouldDelayTransitionForUDFPS = newState == DOZE_AOD
                     && mUdfpsController != null && mUdfpsController.isFingerDown();
 
+            // The display is on in both cases, and changes to low power with the wallpaper visible.
+            boolean shouldCoverWallpaper = newState == DOZE_AOD
+                    && (shouldDelayTransitionEnteringDoze || pulseEnding)
+                    && mWallpaperCover.isNeeded();
+
             if (!messagePending) {
                 if (DEBUG) {
                     Log.d(TAG, "Display state changed to " + screenState + " delayed by "
@@ -194,7 +213,17 @@ public class DozeScreenState implements DozeMachine.Part {
                         mPendingScreenState = screenState;
                     }
 
+                    if (shouldCoverWallpaper) {
+                        mWallpaperCover.setExpected(true);
+                        mHandler.postDelayed(mCoverWallpaper,
+                                ENTER_DOZE_DELAY - DozeWallpaperCover.FADE_DURATION_MS);
+                    }
                     mHandler.postDelayed(mApplyPendingScreenState, ENTER_DOZE_DELAY);
+                } else if (shouldCoverWallpaper) {
+                    // Long enough for UDFPS, too, and applyPendingScreenState() asks it again.
+                    mCoverWallpaper.run();
+                    mHandler.postDelayed(mApplyPendingScreenState,
+                            DozeWallpaperCover.FADE_DURATION_MS);
                 } else if (shouldDelayTransitionForUDFPS) {
                     mDozeLog.traceDisplayStateDelayedByUdfps(mPendingScreenState);
                     mHandler.postDelayed(mApplyPendingScreenState, UDFPS_DISPLAY_STATE_DELAY);
@@ -205,7 +234,8 @@ public class DozeScreenState implements DozeMachine.Part {
                 Log.d(TAG, "Pending display state change to " + screenState);
             }
 
-            if (shouldDelayTransitionEnteringDoze || shouldDelayTransitionForUDFPS) {
+            if (shouldDelayTransitionEnteringDoze || shouldDelayTransitionForUDFPS
+                    || shouldCoverWallpaper) {
                 mWakeLock.setAcquired(true);
             }
         } else if (turningOff) {
@@ -242,8 +272,28 @@ public class DozeScreenState implements DozeMachine.Part {
                 mDozeScreenBrightness.updateBrightnessAndReady(false /* force */);
             }
             mPendingScreenState = Display.STATE_UNKNOWN;
-            mWakeLock.setAcquired(false);
+            if (isLowPower(screenState) && mWallpaperCover.isCovering().getValue()) {
+                // The scrim waits a moment before it fades, by then the display has changed. Stay
+                // awake until the wallpaper is back.
+                mWallpaperCover.setExpected(false);
+                mWallpaperCover.setCovering(false);
+                mWakeLock.setAcquired(true);
+                mHandler.postDelayed(mFinishUncovering, DozeWallpaperCover.FADE_DURATION_MS);
+            } else if (!mHandler.hasCallbacks(mFinishUncovering)) {
+                mWakeLock.setAcquired(false);
+            }
         }
+    }
+
+    private void cancelWallpaperCover() {
+        mHandler.removeCallbacks(mCoverWallpaper);
+        mHandler.removeCallbacks(mFinishUncovering);
+        mWallpaperCover.setExpected(false);
+        mWallpaperCover.setCovering(false);
+    }
+
+    private static boolean isLowPower(int screenState) {
+        return screenState == Display.STATE_DOZE || screenState == Display.STATE_DOZE_SUSPEND;
     }
 
     private final AuthController.Callback mAuthControllerCallback = new AuthController.Callback() {

@@ -18,6 +18,7 @@
 package com.android.systemui.keyguard.domain.interactor
 
 import com.android.keyguard.logging.scrimLogger
+import com.android.systemui.doze.dozeWallpaperCover
 import com.android.systemui.fundamental.LockscreenSwitch
 import com.android.systemui.fundamental.backdrop.DozeScrim
 import com.android.systemui.keyguard.data.lightRevealScrimRepository
@@ -42,5 +43,6 @@ val Kosmos.lightRevealScrimInteractor by
             backgroundDispatcher = testDispatcher,
             Optional.of(fakeMinModeManager),
             DozeScrim(mock<LockscreenSwitch> { on { isEnabled } doReturn MutableStateFlow(false) }),
+            dozeWallpaperCover,
         )
     }
