@@ -42,6 +42,7 @@ import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shared.keyguard.shared.model.KeyguardQuickAffordanceSlots
+import com.android.systemui.statusbar.phone.ScrimState
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.util.time.SystemClock
@@ -109,6 +110,9 @@ constructor(
 
     override var homeWallpaper by mutableStateOf<Wallpaper?>(null)
         private set
+
+    override val dim
+        get() = ScrimState.KEYGUARD.behindAlpha
 
     override val clocks
         get() = lockscreen.clocks
