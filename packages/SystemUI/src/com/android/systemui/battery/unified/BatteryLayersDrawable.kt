@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -292,7 +293,7 @@ class BatteryLayersDrawable(
     }
 
     companion object {
-        private val PercentFont = Typeface.create("google-sans", Typeface.BOLD)
+        private val PercentFont = Typeface.create("fundamental-numerals-rounded", Typeface.BOLD)
 
         /**
          * Think of this like the `android:<attr>` values in a drawable.xml file. [Metrics] defines
@@ -314,7 +315,7 @@ class BatteryLayersDrawable(
          * - R.drawable.battery_unified_frame_bg
          * - R.drawable.battery_unified_frame
          * - R.string.battery_unified_frame_path_string
-         * - GoogleSans bold font
+         * - Fundamental Numerals, round and bold
          *
          * See [BatteryDrawableState] for how to set the properties of the resulting class
          */

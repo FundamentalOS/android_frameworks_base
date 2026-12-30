@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -31,7 +32,7 @@ import com.android.systemui.battery.unified.BatteryLayersDrawable.Companion.Metr
  * 1. It is defined on a canvas of 12x10 (shortened by 6 points horizontally)
  * 2. Because of this, we scale the font according to the number of characters
  *
- * Note that these drawing metrics are only tested to work with google-sans BOLD
+ * Note that these drawing metrics are only tested to work with fundamental-numerals-rounded BOLD
  */
 class BatterySpaceSharingPercentTextDrawable(font: Typeface) : Drawable() {
     private var verticalNudge = 0f
@@ -64,6 +65,7 @@ class BatterySpaceSharingPercentTextDrawable(font: Typeface) : Drawable() {
         Paint().also { p ->
             p.textSize = 10f
             p.typeface = font
+            p.fontFeatureSettings = "pnum"
         }
 
     private fun updateFontSize() {
