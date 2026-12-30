@@ -1626,7 +1626,7 @@
 
     <style name="DreamOverlayComplicationClockTextStyle">
         <item name="android:fontFamily" android:featureFlag="!com.android.systemui.dream_overlay_updated_ui">@*android:string/config_clockFontFamily</item>
-        <item name="android:fontFamily" android:featureFlag="com.android.systemui.dream_overlay_updated_ui">google-sans-flex</item>
+        <item name="android:fontFamily" android:featureFlag="com.android.systemui.dream_overlay_updated_ui">fundamental-numerals-rounded</item>
         <item name="android:textColor">@android:color/white</item>
         <item name="android:fontFeatureSettings">pnum, lnum</item>
         <item name="android:includeFontPadding">false</item>
@@ -1681,13 +1681,13 @@
     <style name="TextAppearance.MagnificationSetting" />
 
     <style name="TextAppearance.MagnificationSetting.Title">
-        <item name="android:fontFamily">google-sans</item>
+        <item name="android:fontFamily">sans-serif</item>
         <item name="android:textColor">@color/materialColorOnSurface</item>
         <item name="android:textSize">@dimen/magnification_setting_text_size</item>
     </style>
 
     <style name="TextAppearance.MagnificationSetting.EditButton">
-        <item name="android:fontFamily">google-sans</item>
+        <item name="android:fontFamily">sans-serif</item>
         <item name="android:textColor">?androidprv:attr/colorAccent</item>
         <item name="android:textSize">@dimen/magnification_setting_text_size</item>
         <item name="android:lineHeight">@dimen/magnification_setting_button_line_height</item>
@@ -1695,7 +1695,7 @@
     </style>
 
     <style name="TextAppearance.MagnificationSetting.DoneButton">
-        <item name="android:fontFamily">google-sans</item>
+        <item name="android:fontFamily">sans-serif</item>
         <item name="android:textColor">@color/materialColorOnSurface</item>
         <item name="android:textSize">@dimen/magnification_setting_text_size</item>
         <item name="android:lineHeight">@dimen/magnification_setting_button_line_height</item>

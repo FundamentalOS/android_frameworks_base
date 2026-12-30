@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Copyright (C) 2011 The Android Open Source Project
+     Copyright (C) 2026 FundamentalOS
 
      Licensed under the Apache License, Version 2.0 (the "License");
      you may not use this file except in compliance with the License.
@@ -501,7 +502,7 @@ easier.
     </style>
 
     <style name="TextAppearance.DeviceDefault.AppLock.Subtitle" parent="TextAppearance.DeviceDefault">
-        <item name="fontFamily">google-sans</item>
+        <item name="fontFamily">sans-serif</item>
         <item name="textColor">@color/materialColorPrimary</item>
         <item name="textSize">@dimen/app_lock_font_size_medium</item>
         <item name="textFontWeight">@integer/app_lock_font_weight_medium</item>

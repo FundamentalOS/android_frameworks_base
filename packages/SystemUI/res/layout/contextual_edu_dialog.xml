@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?><!--
   ~ Copyright 2024 The Android Open Source Project
+  ~ Copyright (C) 2026 FundamentalOS
   ~
   ~ Licensed under the Apache License, Version 2.0 (the "License");
   ~ you may not use this file except in compliance with the License.
@@ -37,7 +38,7 @@
         android:layout_height="wrap_content"
         android:background="@color/transparent"
         android:ellipsize="end"
-        android:fontFamily="google-sans-medium"
+        android:fontFamily="sans-serif-medium"
         android:maxWidth="280dp"
         android:textColor="@color/materialColorOnTertiaryFixed"
         android:textSize="14sp"
