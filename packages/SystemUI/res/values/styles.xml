@@ -953,6 +953,7 @@
     </style>
 
     <style name="MediaPlayer.ScrubbingTime">
+        <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:fontFamily">@*android:string/config_headlineFontFamily</item>
         <item name="android:textSize">12sp</item>
         <item name="android:gravity">center</item>

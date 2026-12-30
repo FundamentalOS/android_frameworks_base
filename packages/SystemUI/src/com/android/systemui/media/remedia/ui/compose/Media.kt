@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -2139,7 +2140,7 @@ private fun TimestampText(text: String) {
         text = text,
         modifier = Modifier.widthIn(min = 48.dp).padding(4.dp),
         color = Color.White,
-        style = MaterialTheme.typography.labelMedium,
+        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
         fontSize = 12.sp,
         textAlign = TextAlign.Center,
         maxLines = 1,
