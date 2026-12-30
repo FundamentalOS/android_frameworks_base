@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -60,9 +61,6 @@ import com.android.systemui.statusbar.pipeline.battery.shared.ui.PathSpec
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
 import kotlin.math.ceil
 import kotlin.math.roundToInt
-
-// Experimentally-determined value
-private const val INTER_GLYPH_PADDING_PX = 0.8f
 
 /** Calculate the right-edge of the clip for the fill-rect, based on a level of [0-BATTERY_FULL] */
 private fun Int.scaledLevel(): Float {
@@ -333,10 +331,7 @@ fun BatteryBody(
             if (glyphs.isEmpty()) {
                 0f
             } else {
-                // Pads in between each glyph, skipping the first
-                glyphs.drop(1).fold(glyphs.first().width) { acc: Float, next: BatteryGlyph ->
-                    acc + INTER_GLYPH_PADDING_PX + next.width
-                }
+                glyphs.map { it.width }.sum() + glyphs.zipWithNext { a, b -> a.spaceTo(b) }.sum()
             }
 
         val s = pathSpec.scaleTo(size.width, size.height)
@@ -406,14 +401,15 @@ fun BatteryBody(
             // Next: draw the glyphs
             var horizontalOffset =
                 (BatteryFrame.innerWidth - totalGlyphWidth) / 2f + BatteryFrame.protectionPathWidth
-            for (glyph in glyphs) {
+            glyphs.forEachIndexed { i, glyph ->
                 // Move the glyph to the right spot
                 val verticalOffset =
                     (BatteryFrame.innerHeight - glyph.height) / 2 + BatteryFrame.protectionPathWidth
                 translate(left = horizontalOffset, top = verticalOffset) {
                     glyph.draw(this, colors)
                 }
-                horizontalOffset += glyph.width + INTER_GLYPH_PADDING_PX
+                val space = glyphs.getOrNull(i + 1)?.let { glyph.spaceTo(it) } ?: 0f
+                horizontalOffset += glyph.width + space
             }
         }
     }
