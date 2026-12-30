@@ -154,7 +154,7 @@ private fun Node(n: WidgetNode, clock: ClockState, modifier: Modifier = Modifier
     val horizontal = { a: WidgetAlign -> when (a) { WidgetAlign.Start -> Alignment.Start; WidgetAlign.Center -> Alignment.CenterHorizontally; WidgetAlign.End -> Alignment.End } }
     val vertical = { a: WidgetAlign -> when (a) { WidgetAlign.Start -> Alignment.Top; WidgetAlign.Center -> Alignment.CenterVertically; WidgetAlign.End -> Alignment.Bottom } }
     when (n) {
-        is TextNode -> BasicText(n.until?.let { remaining(it - clock.millis()) } ?: n.text, m.capitals(n.size),
+        is TextNode -> BasicText(n.until?.let { remaining(clock.millis(), it) } ?: n.text, m.capitals(n.size),
             textStyle(n.size, n.weight), maxLines = n.lines, overflow = TextOverflow.Ellipsis)
         is IconNode -> LineIcon(n.paths, m.exactly(n.size), stroke = n.stroke)
         is RingNode -> Ring(n.value, m, n.stroke.dp)
@@ -192,8 +192,9 @@ private fun Modifier.exactly(size: Float) = layout { measurable, c ->
 }
 
 /** The time left in the language of the system, such as "1h 20m". */
-private fun remaining(millis: Long): String {
-    val minutes = ((millis + 59_999) / 60_000).coerceAtLeast(0)
+private fun remaining(now: Long, until: Long): String {
+    // The clock stands still for a minute, so only whole ones can be compared. The last one has not passed before its end.
+    val minutes = (until / 60_000 - now / 60_000).coerceAtLeast(if (until > now) 1 else 0)
     val parts = buildList {
         if (minutes >= 60) add(Measure(minutes / 60, MeasureUnit.HOUR))
         if (minutes < 60 || minutes % 60 > 0) add(Measure(minutes % 60, MeasureUnit.MINUTE))
