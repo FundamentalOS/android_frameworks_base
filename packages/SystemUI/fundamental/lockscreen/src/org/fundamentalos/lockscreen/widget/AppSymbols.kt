@@ -21,6 +21,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.os.PatternMatcher
@@ -48,6 +49,9 @@ internal class AppSymbol(val drawable: Drawable, val scale: Float, val label: St
 
 /** The symbols of the apps in the widgets. They are loaded in the background and kept, so that they are there at once the next time. */
 internal object AppSymbols {
+    /** Most apps only count as there once the phone has been unlocked after it was started. The lock screen comes before that. */
+    private const val LOCKED_TOO = PackageManager.MATCH_DIRECT_BOOT_AWARE or PackageManager.MATCH_DIRECT_BOOT_UNAWARE
+
     /** Twice as many as fit into a row, for two users. */
     private val cache = LruCache<String, AppSymbol>(2 * LockscreenConfig.COLUMNS)
 
@@ -87,8 +91,8 @@ internal object AppSymbols {
         val app = try {
             val name = ComponentName.unflattenFromString(component)!!
             val pm = context.packageManager
-            val updated = pm.getPackageInfo(name.packageName, 0).lastUpdateTime
-            val activity = pm.getActivityInfo(name, 0)
+            val updated = pm.getPackageInfo(name.packageName, LOCKED_TOO).lastUpdateTime
+            val activity = pm.getActivityInfo(name, LOCKED_TOO)
             cache[key]?.takeIf { it.updated == updated } ?: activity.loadIcon(pm).let { icon ->
                 val symbol = (icon as? AdaptiveIconDrawable)?.let { it.monochrome ?: it.foreground }
                 AppSymbol((symbol ?: icon).mutate(), if (symbol != null) 1.5f else .56f, activity.loadLabel(pm).toString(), updated)
