@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -27,6 +28,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.LauncherProxyService
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.fundamental.editor.EditSession
 import com.android.systemui.model.SysUiState
 import com.android.systemui.navigationbar.NavigationModeController
 import com.android.systemui.navigationbar.gestural.domain.GestureInteractor
@@ -93,6 +95,7 @@ class EdgeBackGestureHandlerTest : SysuiTestCase() {
             mock<DisplayManager>(),
             mock<DisplayBackGestureHandlerImpl.Factory>(),
             mock<DesktopState>(),
+            mock<EditSession>(),
         )
 
         val captor = argumentCaptor<TaskMatcher>()

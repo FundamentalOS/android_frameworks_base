@@ -48,6 +48,10 @@ class EditSession @Inject constructor(private val keyguardRepository: KeyguardRe
 
     val isEditing: Flow<Boolean> = _state.map { it == State.Editing }.distinctUntilChanged()
 
+    /** Going back closes the editor or its panel, unlike on the rest of the lock screen. From any thread. */
+    val takesBack: Boolean
+        get() = _state.value == State.Editing
+
     private val _othersAlpha = MutableStateFlow(1f)
     /** Of the notifications, which are not part of what is edited. */
     val othersAlpha: StateFlow<Float> = _othersAlpha.asStateFlow()
