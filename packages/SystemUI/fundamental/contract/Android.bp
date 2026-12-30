@@ -28,6 +28,8 @@ java_library_static {
         "aidl/**/*.aidl",
     ],
     aidl: {
+        // Those of a library are not used by modules that are built against the SDK.
+        include_dirs: ["vendor/fundamental/sdk/widget/src/main/aidl"],
         local_include_dirs: ["aidl"],
     },
     static_libs: ["FundamentalWidgetSdk"],
