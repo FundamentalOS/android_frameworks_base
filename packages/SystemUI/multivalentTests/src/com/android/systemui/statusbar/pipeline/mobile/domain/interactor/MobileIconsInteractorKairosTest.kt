@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -904,7 +905,7 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(NewStatusBarIcons.FLAG_NAME)
-    fun isStackable_checksForNumberOfBars() = runTest {
+    fun isStackable_differentNumberOfBars() = runTest {
         val latest by underTest.isStackable.collectLastValue()
 
         // Number of levels is the same for both
@@ -917,7 +918,7 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
         // Change the number of levels to be different than SUB_2
         setNumberOfLevelsForSubId(SUB_1_ID, 6)
 
-        assertThat(latest).isFalse()
+        assertThat(latest).isTrue()
     }
 
     private suspend fun KairosTestScope.setNumberOfLevelsForSubId(subId: Int, numberOfLevels: Int) {

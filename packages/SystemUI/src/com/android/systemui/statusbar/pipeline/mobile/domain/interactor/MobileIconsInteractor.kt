@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -345,7 +346,6 @@ constructor(
                         // These are only stackable if:
                         // - They are CellularTypeIconModel
                         // - There's exactly two
-                        // - They have the same number of levels
                         val cellularIcons =
                             if (NewSatelliteIcon.isEnabled) {
                                 signalLevelIcons.filterIsInstance<
@@ -357,9 +357,7 @@ constructor(
                                 >()
                             }
 
-                        cellularIcons.let {
-                            it.size == 2 && it[0].numberOfLevels == it[1].numberOfLevels
-                        }
+                        cellularIcons.size == 2
                     }
                 }
             }
