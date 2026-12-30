@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -51,6 +52,12 @@ constructor(
             .map { formatted -> toClockTexts(formatted) }
             .flowOn(backgroundDispatcher)
             .hydratedStateOf(initialValue = toClockTexts(clockInteractor.formattedClockTexts.value))
+
+    /** Whether the time changes every second, so that its digits have to be equally wide. */
+    val showSeconds: Boolean by
+        clockInteractor.showSeconds.hydratedStateOf(
+            initialValue = clockInteractor.showSeconds.value
+        )
 
     /** The current value of the texts to be used for the date on the UI. */
     val dateTexts: DateTexts by

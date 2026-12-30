@@ -51,6 +51,7 @@ fun Clock(
             textStyle.copy(
                 fontFamily = ClockFont,
                 fontWeight = FontWeight.Medium,
+                fontFeatureSettings = if (clockViewModel.showSeconds) "tnum" else null,
                 letterSpacing = TextUnit.Unspecified,
             ),
         maxLines = 1,
