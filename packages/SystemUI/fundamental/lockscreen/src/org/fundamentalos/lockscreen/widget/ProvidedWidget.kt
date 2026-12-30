@@ -39,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
@@ -151,7 +150,7 @@ private fun ClockState.millis() = minute().atZone(ZoneId.systemDefault()).toInst
 
 @Composable
 private fun Node(n: WidgetNode, clock: ClockState, modifier: Modifier = Modifier) {
-    val m = modifier.then(if (n.alpha < 1) Modifier.alpha(n.alpha) else Modifier).frame(n.frame)
+    val m = modifier.then(if (n.alpha < 1) Modifier.fade { n.alpha } else Modifier).frame(n.frame)
     val horizontal = { a: WidgetAlign -> when (a) { WidgetAlign.Start -> Alignment.Start; WidgetAlign.Center -> Alignment.CenterHorizontally; WidgetAlign.End -> Alignment.End } }
     val vertical = { a: WidgetAlign -> when (a) { WidgetAlign.Start -> Alignment.Top; WidgetAlign.Center -> Alignment.CenterVertically; WidgetAlign.End -> Alignment.Bottom } }
     when (n) {
