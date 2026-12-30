@@ -33,8 +33,8 @@ import org.fundamentalos.lockscreen.R
 internal class PlainClock(context: Context, host: ClockHost) : ClockFace(context, host) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        typeface = Typeface.create("fundamental-numerals", Typeface.NORMAL)
-        fontVariationSettings = "'wght' 500"
+        typeface = Typeface.create("fundamental-sans-display", Typeface.NORMAL)
+        fontVariationSettings = "'wght' 500, 'opsz' 32"
         textAlign = Paint.Align.CENTER
     }
 
