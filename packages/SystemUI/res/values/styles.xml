@@ -169,6 +169,7 @@
         <item name="android:fontFamily">fundamental-numerals-rounded</item>
         <item name="android:textFontWeight">500</item>
         <item name="android:fontFeatureSettings">"pnum"</item>
+        <item name="android:letterSpacing">0.02</item>
     </style>
 
     <style name="TextAppearance.DeviceManagementDialog.Title" parent="@android:style/TextAppearance.DeviceDefault.DialogWindowTitle"/>

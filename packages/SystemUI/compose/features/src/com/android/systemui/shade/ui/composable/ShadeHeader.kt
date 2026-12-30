@@ -1,6 +1,5 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
- * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -53,7 +52,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,7 +82,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -782,11 +779,6 @@ object ShadeHeaderMotionTestKeys {
     val Alpha = MotionTestValueKey<Float>("alpha")
 }
 
-/** Round digits, each as wide as it needs. Letters come from the default font. */
-private val ClockFont =
-    FontFamily(Font(DeviceFontFamilyName("fundamental-numerals-rounded"), FontWeight.Medium))
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ContentScope.Clock(
     viewModel: ShadeHeaderViewModel,
@@ -882,12 +874,6 @@ private fun ContentScope.Clock(
                     clockViewModel = viewModel.clockViewModel,
                     textColor = textColor ?: Color.Unspecified,
                     modifier = clockModifier,
-                    textStyle =
-                        MaterialTheme.typography.bodyMediumEmphasized.copy(
-                            fontFamily = ClockFont,
-                            fontWeight = FontWeight.Medium,
-                            fontFeatureSettings = "pnum",
-                        ),
                 )
             }
         }

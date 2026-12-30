@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,7 +24,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.DeviceFontFamilyName
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
 import com.android.systemui.clock.ui.viewmodel.ClockViewModel
+
+/**
+ * Round digits, each as wide as it needs. Letters come from the default font. The same as in
+ * TextAppearance.StatusBar.Clock.
+ */
+private val ClockFont =
+    FontFamily(Font(DeviceFontFamilyName("fundamental-numerals-rounded"), FontWeight.Medium))
 
 /** Composable for the clock UI that is shown on the top left of the status bar and the shade. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -37,7 +50,13 @@ fun Clock(
     Text(
         text = clockViewModel.clockTexts.clockText,
         color = textColor,
-        style = textStyle,
+        style =
+            textStyle.copy(
+                fontFamily = ClockFont,
+                fontWeight = FontWeight.Medium,
+                fontFeatureSettings = "pnum",
+                letterSpacing = 0.02.em,
+            ),
         maxLines = 1,
         softWrap = false,
         modifier = modifier,
