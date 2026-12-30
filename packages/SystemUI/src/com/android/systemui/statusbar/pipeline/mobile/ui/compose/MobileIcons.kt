@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,7 +19,7 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.compose
 
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -49,7 +50,7 @@ fun MobileIcons(
     if (isStackable) {
         StackedMobileIcon(
             viewModel = stackedMobileIconViewModel,
-            modifier = modifier.height(iconHeightDp),
+            modifier = modifier.heightIn(min = iconHeightDp),
         )
     } else {
         val mobileSubViewModels = state.mobileSubViewModels
