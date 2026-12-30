@@ -17,6 +17,7 @@ package com.android.systemui.fundamental.editor
 
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
+import com.android.systemui.keyguard.domain.interactor.KeyguardDismissActionInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.TransitionState
@@ -45,6 +46,7 @@ constructor(
     private val session: EditSession,
     private val deviceUnlockedInteractor: DeviceUnlockedInteractor,
     private val transitionInteractor: KeyguardTransitionInteractor,
+    private val dismissActionInteractor: KeyguardDismissActionInteractor,
     private val powerInteractor: PowerInteractor,
     private val users: SelectedUserInteractor,
     private val haptics: MSDLPlayer,
@@ -95,6 +97,8 @@ constructor(
         haptics.playToken(MSDLToken.LONG_PRESS)
         // A face or a trusted device count as well: the phone is unlocked then, although it still shows this.
         if (!deviceUnlockedInteractor.deviceUnlockStatus.value.isUnlocked) {
+            // What was tapped before, such as a widget, would otherwise still open now, even after the display was off.
+            dismissActionInteractor.clearDismissAction()
             session.request()
             return Result.Locked
         }
