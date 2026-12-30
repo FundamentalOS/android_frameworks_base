@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -55,12 +56,14 @@ fun BiometricUnlockModel.toBiometricDeviceUnlockSource():
                 null -> null
             }
 
-        // These states are only valid for passive auth (ie: face)
+        // These states are only valid for passive auth (ie: face), and for a fingerprint if the user
+        // is going to edit the lockscreen.
         BiometricUnlockMode.NONE_UNLOCKED,
         BiometricUnlockMode.ONLY_WAKE_UNLOCKED ->
             when (source) {
+                BiometricUnlockSource.FINGERPRINT_SENSOR -> DeviceUnlockSource.Fingerprint(userId)
                 BiometricUnlockSource.FACE_SENSOR -> DeviceUnlockSource.FaceWithoutBypass(userId)
-                else -> null
+                null -> null
             }
     }
 }
