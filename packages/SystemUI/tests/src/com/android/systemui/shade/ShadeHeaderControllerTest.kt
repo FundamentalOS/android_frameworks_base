@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -300,7 +301,7 @@ class ShadeHeaderControllerTest : SysuiTestCase() {
     fun updateConfig_changesFontStyle() {
         configurationController.notifyDensityOrFontScaleChanged()
 
-        verify(clock).setTextAppearance(R.style.TextAppearance_QS_Status)
+        verify(clock).setTextAppearance(R.style.TextAppearance_QS_Status_Clock)
         verify(date).setTextAppearance(R.style.TextAppearance_QS_Status)
         val fgColor = context.getColor(R.color.shade_header_text_color)
         val bgColor = context.getColor(R.color.shade_header_text_color_bg)
@@ -319,7 +320,7 @@ class ShadeHeaderControllerTest : SysuiTestCase() {
     fun updateUiMode_changesFontStyle() {
         configurationController.notifyUiModeChanged()
 
-        verify(clock).setTextAppearance(R.style.TextAppearance_QS_Status)
+        verify(clock).setTextAppearance(R.style.TextAppearance_QS_Status_Clock)
         verify(date).setTextAppearance(R.style.TextAppearance_QS_Status)
     }
 
@@ -327,7 +328,7 @@ class ShadeHeaderControllerTest : SysuiTestCase() {
     fun updateTheme_changesFontStyle() {
         configurationController.notifyThemeChanged()
 
-        verify(clock).setTextAppearance(R.style.TextAppearance_QS_Status)
+        verify(clock).setTextAppearance(R.style.TextAppearance_QS_Status_Clock)
         verify(date).setTextAppearance(R.style.TextAppearance_QS_Status)
     }
 

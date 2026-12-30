@@ -16,11 +16,9 @@
 -->
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:androidprv="http://schemas.android.com/apk/prv/res/android">
-    <!-- The time, in round digits that are as wide as they need. See also Clock.kt. -->
+    <!-- The time and what stands in its place or beside it, with round ends. See also Clock.kt. -->
     <style name="TextAppearance.StatusBar.Clock" parent="TextAppearance.StatusBar.Default">
-        <item name="android:fontFamily">fundamental-numerals-rounded</item>
+        <item name="android:fontFamily">fundamental-sans-rounded</item>
         <item name="android:textFontWeight">500</item>
-        <item name="android:fontFeatureSettings">"pnum"</item>
-        <item name="android:letterSpacing">0.02</item>
     </style>
 </resources>

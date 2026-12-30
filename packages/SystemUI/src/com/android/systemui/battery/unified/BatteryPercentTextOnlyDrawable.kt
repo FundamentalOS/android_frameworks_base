@@ -38,7 +38,7 @@ import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
  * See [BatterySpaceSharingPercentTextDrawable] (names are still hard) for the space-sharing
  * approach.
  *
- * Note that these drawing metrics are only tested to work with fundamental-numerals-rounded BOLD
+ * Note that these drawing metrics are only tested to work with fundamental-sans-rounded BOLD
  */
 class BatteryPercentTextOnlyDrawable(font: Typeface) : Drawable() {
     private var hScale = 1f
@@ -58,7 +58,6 @@ class BatteryPercentTextOnlyDrawable(font: Typeface) : Drawable() {
         Paint().also { p ->
             p.textSize = 10f
             p.typeface = font
-            p.fontFeatureSettings = "pnum"
         }
 
     override fun onBoundsChange(bounds: Rect) {

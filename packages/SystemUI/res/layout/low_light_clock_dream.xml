@@ -27,7 +27,7 @@
         android:layout_width="match_parent"
         android:layout_height="@dimen/low_light_clock_text_size"
         android:layout_gravity="center"
-        android:fontFamily="fundamental-numerals-rounded"
+        android:fontFamily="fundamental-sans-rounded"
         android:gravity="center_horizontal"
         android:textColor="@color/low_light_clock_text_color"
         android:autoSizeTextType="uniform"

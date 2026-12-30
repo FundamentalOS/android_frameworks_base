@@ -293,7 +293,7 @@ class BatteryLayersDrawable(
     }
 
     companion object {
-        private val PercentFont = Typeface.create("fundamental-numerals-rounded", Typeface.BOLD)
+        private val PercentFont = Typeface.create("fundamental-sans-rounded", Typeface.BOLD)
 
         /**
          * Think of this like the `android:<attr>` values in a drawable.xml file. [Metrics] defines
@@ -315,7 +315,7 @@ class BatteryLayersDrawable(
          * - R.drawable.battery_unified_frame_bg
          * - R.drawable.battery_unified_frame
          * - R.string.battery_unified_frame_path_string
-         * - Fundamental Numerals, round and bold
+         * - Fundamental Sans, round and bold
          *
          * See [BatteryDrawableState] for how to set the properties of the resulting class
          */

@@ -28,15 +28,12 @@ import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.TextUnit
 import com.android.systemui.clock.ui.viewmodel.ClockViewModel
 
-/**
- * Round digits, each as wide as it needs. Letters come from the default font. The same as in
- * TextAppearance.StatusBar.Clock.
- */
+/** The default font with round ends, as in TextAppearance.StatusBar.Clock. */
 private val ClockFont =
-    FontFamily(Font(DeviceFontFamilyName("fundamental-numerals-rounded"), FontWeight.Medium))
+    FontFamily(Font(DeviceFontFamilyName("fundamental-sans-rounded"), FontWeight.Medium))
 
 /** Composable for the clock UI that is shown on the top left of the status bar and the shade. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -54,8 +51,7 @@ fun Clock(
             textStyle.copy(
                 fontFamily = ClockFont,
                 fontWeight = FontWeight.Medium,
-                fontFeatureSettings = "pnum",
-                letterSpacing = 0.02.em,
+                letterSpacing = TextUnit.Unspecified,
             ),
         maxLines = 1,
         softWrap = false,

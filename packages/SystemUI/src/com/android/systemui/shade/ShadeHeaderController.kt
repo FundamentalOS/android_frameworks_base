@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2021 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -327,7 +328,7 @@ constructor(
             }
 
             override fun onDensityOrFontScaleChanged() {
-                clock.setTextAppearance(R.style.TextAppearance_QS_Status)
+                clock.setTextAppearance(R.style.TextAppearance_QS_Status_Clock)
                 date.setTextAppearance(R.style.TextAppearance_QS_Status)
                 mShadeCarrierGroup.updateTextAppearanceAndTint(
                     R.style.TextAppearance_QS_Status,
@@ -498,7 +499,7 @@ constructor(
     }
 
     private fun updateColors() {
-        clock.setTextAppearance(R.style.TextAppearance_QS_Status)
+        clock.setTextAppearance(R.style.TextAppearance_QS_Status_Clock)
         date.setTextAppearance(R.style.TextAppearance_QS_Status)
         mShadeCarrierGroup.updateTextAppearanceAndTint(
             R.style.TextAppearance_QS_Status,
