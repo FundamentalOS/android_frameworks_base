@@ -21,4 +21,8 @@
         <item name="android:fontFamily">fundamental-sans-rounded</item>
         <item name="android:textFontWeight">500</item>
     </style>
+    <style name="TextAppearance.QS.Status.Carrier">
+        <item name="android:fontFamily">fundamental-sans-rounded</item>
+        <item name="android:textFontWeight">500</item>
+    </style>
 </resources>

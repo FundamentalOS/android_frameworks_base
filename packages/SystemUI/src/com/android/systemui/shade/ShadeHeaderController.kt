@@ -331,7 +331,7 @@ constructor(
                 clock.setTextAppearance(R.style.TextAppearance_QS_Status_Clock)
                 date.setTextAppearance(R.style.TextAppearance_QS_Status)
                 mShadeCarrierGroup.updateTextAppearanceAndTint(
-                    R.style.TextAppearance_QS_Status,
+                    R.style.TextAppearance_QS_Status_Carrier,
                     getFgColor(),
                     getBgColor(),
                 )
@@ -502,7 +502,7 @@ constructor(
         clock.setTextAppearance(R.style.TextAppearance_QS_Status_Clock)
         date.setTextAppearance(R.style.TextAppearance_QS_Status)
         mShadeCarrierGroup.updateTextAppearanceAndTint(
-            R.style.TextAppearance_QS_Status,
+            R.style.TextAppearance_QS_Status_Carrier,
             getFgColor(),
             getBgColor(),
         )

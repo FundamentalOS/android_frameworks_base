@@ -306,7 +306,7 @@ class ShadeHeaderControllerTest : SysuiTestCase() {
         val fgColor = context.getColor(R.color.shade_header_text_color)
         val bgColor = context.getColor(R.color.shade_header_text_color_bg)
         verify(carrierGroup)
-            .updateTextAppearanceAndTint(R.style.TextAppearance_QS_Status, fgColor, bgColor)
+            .updateTextAppearanceAndTint(R.style.TextAppearance_QS_Status_Carrier, fgColor, bgColor)
     }
 
     @Test

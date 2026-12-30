@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -82,6 +83,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -960,7 +962,7 @@ private fun CarrierTextWithSubscriptionId(
             val newConfig = config
             val newDensity = density
             view.setStyleAndTint(
-                R.style.TextAppearance_QS_Status,
+                R.style.TextAppearance_QS_Status_Carrier,
                 textColor.toArgb(),
                 inverseTextColor.toArgb(),
             )
@@ -981,7 +983,10 @@ private fun CarrierTextNoSubscriptionId(
         style =
             TextStyle(
                 fontFamily =
-                    FontFamily(Font(DeviceFontFamilyName("variable-body-medium-emphasized"))),
+                    FontFamily(
+                        Font(DeviceFontFamilyName("fundamental-sans-rounded"), FontWeight.Medium)
+                    ),
+                fontWeight = FontWeight.Medium,
                 letterSpacing = 0.01.em,
             ),
         maxLines = 1,
@@ -1143,7 +1148,7 @@ private fun CarrierTextWithSubscriptionIdKairos(
             val newConfig = config
             val newDensity = density
             view.setStyleAndTint(
-                R.style.TextAppearance_QS_Status,
+                R.style.TextAppearance_QS_Status_Carrier,
                 textColor.toArgb(),
                 inverseTextColor.toArgb(),
             )
