@@ -528,6 +528,7 @@ android_library {
         "FundamentalLockscreenContract",
         "FundamentalLockscreenEditor",
         "FundamentalUi",
+        "FundamentalWidgetSdk",
         "LowLightDreamLib",
         "PlatformAnimationLib",
         "PlatformComposeCore",

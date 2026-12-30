@@ -19,7 +19,8 @@ package {
     default_visibility: ["//visibility:public"],
 }
 
-// What SystemUI, the lock screen editor and the widget provider have agreed on.
+// What SystemUI and the lock screen editor have agreed on among themselves. What other apps
+// may use as well is in FundamentalWidgetSdk.
 java_library_static {
     name: "FundamentalLockscreenContract",
     srcs: [
@@ -29,6 +30,7 @@ java_library_static {
     aidl: {
         local_include_dirs: ["aidl"],
     },
+    static_libs: ["FundamentalWidgetSdk"],
     sdk_version: "current",
     min_sdk_version: "36",
 }

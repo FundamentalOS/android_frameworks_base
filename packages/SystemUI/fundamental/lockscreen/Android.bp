@@ -30,6 +30,7 @@ android_library {
         "FundamentalClockApi",
         "FundamentalLockscreenContract",
         "FundamentalUi",
+        "FundamentalWidgetSdk",
         "androidx.annotation_annotation",
         "androidx.compose.animation_animation",
         "androidx.compose.foundation_foundation",
