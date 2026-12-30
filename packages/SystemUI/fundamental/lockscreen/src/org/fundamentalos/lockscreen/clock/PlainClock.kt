@@ -20,6 +20,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Typeface
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import java.time.format.DateTimeFormatter
@@ -27,15 +28,13 @@ import org.fundamentalos.clock.ClockFace
 import org.fundamentalos.clock.ClockFrame
 import org.fundamentalos.clock.ClockHost
 import org.fundamentalos.lockscreen.R
-import org.fundamentalos.ui.R as UiR
 
 /** The built-in clock, for when there is no other or it does not work: the time in one line, and nothing to choose. */
 internal class PlainClock(context: Context, host: ClockHost) : ClockFace(context, host) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        typeface = context.resources.getFont(UiR.font.inter)
-        fontVariationSettings = "'wght' 500, 'opsz' 32"
-        fontFeatureSettings = "'tnum', 'ss02'"
+        typeface = Typeface.create("fundamental-numerals", Typeface.NORMAL)
+        fontVariationSettings = "'wght' 500"
         textAlign = Paint.Align.CENTER
     }
 
@@ -52,7 +51,7 @@ internal class PlainClock(context: Context, host: ClockHost) : ClockFace(context
     }
 
     private companion object {
-        /** How high Inter's digits are. */
+        /** How high the digits are. */
         const val DIGIT = .728f
     }
 }
