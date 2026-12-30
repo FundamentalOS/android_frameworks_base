@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -101,7 +102,7 @@ class LargeScreenRecordingChipViewModelTest : SysuiTestCase() {
             val popupChip = latest as QuickActionChipModel.PopupChip
             assertThat(popupChip.chipId).isEqualTo(QuickActionChipId.ScreenRecording)
             assertThat(popupChip.chipContent)
-                .isEqualTo(PopupChipContent.Text(text = "3", useTabularDigits = true))
+                .isEqualTo(PopupChipContent.Text(text = "3", keepWidth = true))
             assertThat(popupChip.icons).isEmpty()
             assertThat(popupChip.startPadding).isEqualTo(12.dp)
             assertThat(popupChip.endPadding).isEqualTo(12.dp)

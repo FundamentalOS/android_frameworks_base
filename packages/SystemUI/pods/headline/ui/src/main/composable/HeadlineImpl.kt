@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -102,6 +103,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -164,7 +166,9 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.GoneScene
 import com.android.systemui.headline.ui.viewmodel.toHeadlineItemKey
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.chips.ui.compose.atLeastAsWideAs
 import com.android.systemui.statusbar.chips.ui.compose.neverDecreaseWidth
+import com.android.systemui.statusbar.chips.ui.compose.rememberWidestDigits
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ClickBehavior
 import com.android.systemui.statusbar.chips.ui.viewmodel.formatTimeRemainingData
 import com.android.systemui.statusbar.chips.ui.viewmodel.rememberChronometerState
@@ -965,6 +969,7 @@ private fun TextBasedHeadlineItem(
                 isReversed = isReversed,
                 isFirst = isFirst,
                 isLast = isLast,
+                keepWidth = true,
                 modifier = modifier.semantics { liveRegion = LiveRegionMode.Assertive },
             )
         }
@@ -998,7 +1003,8 @@ private fun TextBasedHeadlineItem(
                     isReversed = isReversed,
                     isFirst = isFirst,
                     isLast = isLast,
-                    modifier = modifier.neverDecreaseWidth(density, locale, it.length),
+                    keepWidth = true,
+                    modifier = modifier,
                 )
             }
         }
@@ -1012,6 +1018,7 @@ private fun HeadlineText(
     isFirst: Boolean,
     isLast: Boolean,
     modifier: Modifier = Modifier,
+    keepWidth: Boolean = false,
 ) {
     // Ensure that there is a minimum spacing between a Text and its siblings.
     val textModifier =
@@ -1022,15 +1029,17 @@ private fun HeadlineText(
         }
     val style = LocalTextStyle.current
     val textMeasurer = rememberTextMeasurer()
+    val widest = if (keepWidth) rememberWidestDigits(text, style, textMeasurer) else text
     Text(
         text = text,
         maxLines = 1,
         style = style,
         softWrap = false,
+        textAlign = if (keepWidth) TextAlign.Center else null,
         modifier =
-            textModifier.thenIf(isLast) {
-                Modifier.fadeEdgeIfTextDoesNotFit(text, style, textMeasurer)
-            },
+            textModifier
+                .thenIf(isLast) { Modifier.fadeEdgeIfTextDoesNotFit(text, style, textMeasurer) }
+                .thenIf(keepWidth) { Modifier.atLeastAsWideAs(widest, style, textMeasurer) },
     )
 }
 

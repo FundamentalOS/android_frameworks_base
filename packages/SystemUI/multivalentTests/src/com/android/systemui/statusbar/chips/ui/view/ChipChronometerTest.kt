@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -86,13 +87,23 @@ class ChipChronometerTest : SysuiTestCase() {
     }
 
     @Test
-    fun onMeasure_newTextSmallerThanPreviousText_widthDoesNotGetSmaller() {
+    fun onMeasure_otherDigits_widthStaysTheSame() {
+        setTextAndMeasure("11:11")
+        val width = textView.measuredWidth
+
+        setTextAndMeasure("04:44")
+
+        assertThat(textView.measuredWidth).isEqualTo(width)
+    }
+
+    @Test
+    fun onMeasure_fewerDigits_widthGetsSmaller() {
         setTextAndMeasure(XL_TEXT)
         val xlWidth = textView.measuredWidth
 
         setTextAndMeasure(LARGE_TEXT)
 
-        assertThat(textView.measuredWidth).isEqualTo(xlWidth)
+        assertThat(textView.measuredWidth).isLessThan(xlWidth)
     }
 
     @Test

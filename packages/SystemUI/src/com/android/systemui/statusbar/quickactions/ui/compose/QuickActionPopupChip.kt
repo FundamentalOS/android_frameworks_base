@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -72,6 +73,8 @@ import com.android.systemui.common.shared.model.Icon as IconModel
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.chips.ui.compose.atLeastAsWideAs
+import com.android.systemui.statusbar.chips.ui.compose.rememberWidestDigits
 import com.android.systemui.statusbar.chips.ui.viewmodel.rememberChronometerState
 import com.android.systemui.statusbar.quickactions.shared.model.ChipIcon
 import com.android.systemui.statusbar.quickactions.shared.model.PopupChipContent
@@ -204,12 +207,8 @@ fun QuickActionPopupChip(
                             modifier =
                                 if (useUpdatedMediaChip) Modifier.weight(1f, fill = false)
                                 else Modifier,
-                            textStyle =
-                                if (chipContent.useTabularDigits) {
-                                    textStyle.copy(fontFeatureSettings = "tnum")
-                                } else {
-                                    textStyle
-                                },
+                            textStyle = textStyle,
+                            keepWidth = chipContent.keepWidth,
                             isHovered = textIsHovered,
                             useUpdatedMediaChip = useUpdatedMediaChip,
                         )
@@ -225,10 +224,7 @@ fun QuickActionPopupChip(
                                 text = it,
                                 colors = colors,
                                 isSelected = isSelected,
-                                textStyle =
-                                    MaterialTheme.typography.labelLarge.copy(
-                                        fontFeatureSettings = "tnum"
-                                    ),
+                                keepWidth = true,
                             )
                         }
                     }
@@ -260,8 +256,10 @@ private fun ChipText(
     textStyle: TextStyle = MaterialTheme.typography.labelLarge,
     isHovered: Boolean = false,
     useUpdatedMediaChip: Boolean = false,
+    keepWidth: Boolean = false,
 ) {
     val textMeasurer = rememberTextMeasurer()
+    val widest = if (keepWidth) rememberWidestDigits(text, textStyle, textMeasurer) else text
     var textOverflow by remember { mutableStateOf(false) }
     val maxTextWidth = dimensionResource(id = R.dimen.ongoing_activity_chip_max_text_width)
     val fadeStart = useUpdatedMediaChip && isHovered && textOverflow
@@ -271,12 +269,14 @@ private fun ChipText(
         text = text,
         style = textStyle,
         softWrap = false,
-        textAlign = if (useUpdatedMediaChip && !textOverflow) TextAlign.Center else null,
+        textAlign =
+            if (keepWidth || useUpdatedMediaChip && !textOverflow) TextAlign.Center else null,
         color =
             colors.chipContent(isSelected = isSelected, colorScheme = MaterialTheme.colorScheme),
         modifier =
             modifier
                 .thenIf(!useUpdatedMediaChip) { Modifier.widthIn(max = maxTextWidth) }
+                .thenIf(keepWidth) { Modifier.atLeastAsWideAs(widest, textStyle, textMeasurer) }
                 .layout { measurables, constraints ->
                     val placeable = measurables.measure(constraints)
                     val intrinsicWidth =

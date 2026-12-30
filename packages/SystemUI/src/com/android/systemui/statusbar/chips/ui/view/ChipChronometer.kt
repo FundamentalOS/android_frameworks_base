@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2021 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,6 +21,7 @@ import android.content.Context
 import android.util.AttributeSet
 import android.widget.Chronometer
 import androidx.annotation.UiThread
+import kotlin.math.ceil
 
 /**
  * A [Chronometer] specifically for chips in the status bar that show ongoing duration of an
@@ -29,9 +31,8 @@ import androidx.annotation.UiThread
  * 1) Setting the text width. If we used a basic WRAP_CONTENT for width, the chip width would change
  *    slightly each second because the width of each number is slightly different.
  *
- *    Instead, we save the largest number width seen so far and ensure that the chip is at least
- *    that wide. This means the chip may get larger over time (e.g. in the transition from 59:59 to
- *    1:00:00), but never smaller.
+ *    Instead, the chip is as wide as the widest digits would need, and the text is centered. The
+ *    width only changes with the number of digits (e.g. in the transition from 59:59 to 1:00:00).
  * 2) Hiding the text if the time gets too long for the space available. Once the text has been
  *    hidden, it remains hidden for the duration of the activity (or until [resetWidthRestriction]
  *    is called).
@@ -40,10 +41,6 @@ class ChipChronometer
 @JvmOverloads
 constructor(context: Context, attrs: AttributeSet? = null, defStyle: Int = 0) :
     Chronometer(context, attrs, defStyle) {
-
-    // Minimum width that the text view can be. Corresponds with the largest number width seen so
-    // far.
-    private var minimumTextWidth: Int = 0
 
     // True if the text is too long for the space available, so the text should be hidden.
     private var shouldHideText: Boolean = false
@@ -61,7 +58,6 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyle: Int = 0) :
      */
     @UiThread
     fun resetWidthRestriction() {
-        minimumTextWidth = 0
         shouldHideText = false
         // View needs to be visible in order to be re-measured
         visibility = VISIBLE
@@ -83,7 +79,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyle: Int = 0) :
 
         // Evaluate how wide the text *wants* to be if it had unlimited space.
         super.onMeasure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), heightMeasureSpec)
-        val desiredTextWidth = measuredWidth
+        val desiredTextWidth = measuredWidth.coerceAtLeast(widestTextWidth())
 
         // Evaluate how wide the text *can* be based on the enforced constraints
         val enforcedTextWidth = resolveSize(desiredTextWidth, widthMeasureSpec)
@@ -95,10 +91,23 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyle: Int = 0) :
             visibility = GONE
             setMeasuredDimension(0, 0)
         } else {
-            // It's possible that the current text could fit in a smaller width, but we don't want
-            // the chip to change size every second. Instead, keep it at the minimum required width.
-            minimumTextWidth = desiredTextWidth.coerceAtLeast(minimumTextWidth)
-            setMeasuredDimension(minimumTextWidth, MeasureSpec.getSize(heightMeasureSpec))
+            // Measure again with the final width, so that the text is centered in it.
+            super.onMeasure(
+                MeasureSpec.makeMeasureSpec(desiredTextWidth, MeasureSpec.EXACTLY),
+                heightMeasureSpec,
+            )
+            setMeasuredDimension(desiredTextWidth, MeasureSpec.getSize(heightMeasureSpec))
         }
+    }
+
+    /** How wide the view is when all digits of the current text are the widest one. */
+    private fun widestTextWidth(): Int {
+        val widest =
+            (0..9).maxOf { digit ->
+                val digits =
+                    text.map { if (it.isDigit()) it - it.digitToInt() + digit else it }
+                paint.measureText(digits.joinToString(""))
+            }
+        return ceil(widest).toInt() + compoundPaddingLeft + compoundPaddingRight
     }
 }

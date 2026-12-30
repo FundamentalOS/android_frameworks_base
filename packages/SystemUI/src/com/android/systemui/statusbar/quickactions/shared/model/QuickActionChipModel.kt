@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -68,7 +69,7 @@ sealed class LaunchChipContent {
 
 /** Content displayed to the right of the PopupChip icons. */
 sealed class PopupChipContent {
-    data class Text(val text: String, val useTabularDigits: Boolean = false) : PopupChipContent()
+    data class Text(val text: String, val keepWidth: Boolean = false) : PopupChipContent()
 
     data class IconOnly(val icon: Icon) : PopupChipContent()
 

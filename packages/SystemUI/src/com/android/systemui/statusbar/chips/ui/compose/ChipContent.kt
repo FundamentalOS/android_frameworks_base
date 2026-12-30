@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -43,7 +44,6 @@ import com.android.systemui.statusbar.chips.ui.viewmodel.rememberChronometerStat
 import com.android.systemui.statusbar.chips.ui.viewmodel.rememberTimeRemainingState
 import com.android.systemui.statusbar.chips.ui.viewmodel.toFormatter
 import java.text.NumberFormat
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -57,7 +57,6 @@ fun ChipContent(
     val density = LocalDensity.current
     val config = LocalConfiguration.current
     val isBoldTextEnabled by remember(config) { derivedStateOf { config.fontWeightAdjustment > 0 } }
-    val locale: Locale? = config.locales[0]
     val textStyle =
         MaterialTheme.typography.labelLargeEmphasized.let {
             if (isBoldTextEnabled) it.copy(fontWeight = FontWeight.ExtraBold) else it
@@ -91,35 +90,38 @@ fun ChipContent(
                     timeSource = viewModel.timeSource,
                 )
             timerState.currentTimeText?.let { text ->
+                val widest = rememberWidestDigits(text, textStyle, textMeasurer)
                 Text(
                     text = text,
                     style = textStyle,
                     color = textColor,
                     softWrap = false,
+                    textAlign = TextAlign.Center,
                     modifier =
                         modifier
                             .hideTextIfDoesNotFit(
-                                text = text,
+                                text = widest,
                                 textStyle = textStyle,
                                 textMeasurer = textMeasurer,
                                 maxTextWidth = maxTextWidth,
                                 startPadding = startPadding,
                                 endPadding = endPadding,
                             )
-                            .neverDecreaseWidth(density, locale, text.length),
+                            .atLeastAsWideAs(widest, textStyle, textMeasurer),
                 )
             }
         }
 
         is OngoingActivityChipModel.Content.Countdown -> {
             val text = NumberFormat.getIntegerInstance().format(viewModel.secondsUntilStarted)
+            val widest = rememberWidestDigits(text, textStyle, textMeasurer)
             Text(
                 text = text,
                 style = textStyle,
                 color = textColor,
                 softWrap = false,
                 textAlign = TextAlign.Center,
-                modifier = modifier.neverDecreaseWidth(density, locale, text.length),
+                modifier = modifier.atLeastAsWideAs(widest, textStyle, textMeasurer),
             )
         }
 
