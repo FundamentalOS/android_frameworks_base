@@ -50,6 +50,10 @@ class Clock internal constructor(val id: String, private val face: ClockFace, pr
     /** Only changes if the clock breaks. */
     val showsSeconds: Boolean get() = ask { showsSeconds() }
 
+    val hasHands: Boolean get() = ask { hasHands() }
+
+    val hasSecondary: Boolean get() = ask { hasSecondary() }
+
     /** How high it may be; the lowest is the usual height. */
     fun heights(settings: ClockSettings): ClosedRange<Dp> = ask {
         val low = minHeight.coerceIn(LOWEST, HIGHEST)
@@ -59,6 +63,10 @@ class Clock internal constructor(val id: String, private val face: ClockFace, pr
     fun options(settings: ClockSettings): List<ClockOption> = ask { getOptions(settings) }
 
     fun draw(canvas: Canvas, frame: ClockFrame) = canvas.keep { ask { draw(canvas, frame) } }
+
+    fun drawHands(canvas: Canvas, frame: ClockFrame) = canvas.keep { ask { drawHands(canvas, frame) } }
+
+    fun drawSecondary(canvas: Canvas, frame: ClockFrame) = canvas.keep { ask { drawSecondary(canvas, frame) } }
 
     fun drawItem(canvas: Canvas, size: Size, option: String, item: String) =
         canvas.keep { ask { drawItem(canvas, size.width, size.height, option, item) } }

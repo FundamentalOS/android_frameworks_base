@@ -77,6 +77,25 @@ public abstract class ClockFace {
     /** Draws in white; the lock screen turns that into the material or the colour the user has chosen. */
     public abstract void draw(Canvas canvas, ClockFrame frame);
 
+    /** Whether there is anything for {@link #drawHands}. */
+    public boolean hasHands() {
+        return false;
+    }
+
+    /** Hands, also in white, on top of what {@link #draw} has drawn. The lock screen makes them a little brighter. */
+    public void drawHands(Canvas canvas, ClockFrame frame) {}
+
+    /** Whether there is anything for {@link #drawSecondary}. */
+    public boolean hasSecondary() {
+        return false;
+    }
+
+    /**
+     * What only accompanies the time, such as the marks of the minutes or a second hand: also in white, on top of the
+     * rest. The lock screen makes it of a material that lets more of the wallpaper through.
+     */
+    public void drawSecondary(Canvas canvas, ClockFrame frame) {}
+
     /** Shows what an item of a {@link ClockOption.Choice} looks like, in white, on a small tile. */
     public void drawItem(Canvas canvas, float width, float height, String option, String item) {}
 }
