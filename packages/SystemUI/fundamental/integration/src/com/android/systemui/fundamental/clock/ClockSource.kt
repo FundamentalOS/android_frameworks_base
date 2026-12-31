@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -33,8 +33,10 @@ import java.time.LocalDateTime
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
@@ -64,10 +66,13 @@ constructor(
     val clocks = ClockStore(context)
 
     /** Notices clocks that are installed, updated or removed. */
+    @OptIn(FlowPreview::class)
     suspend fun keepClocks() =
         packages
             .packageChanged(UserHandle.SYSTEM)
             .filter { it !is PackageChangeModel.UpdateStarted }
+            // Of any app: often many in a row.
+            .debounce(SETTLE)
             .map {}
             .onStart { emit(Unit) }
             .collect { withContext(background) { clocks.refresh() } }
@@ -129,5 +134,7 @@ constructor(
     private companion object {
         /** From here on the clocks of AOSP do not tick either. */
         const val DOZING = .99f
+        /** In milliseconds. */
+        const val SETTLE = 1_000L
     }
 }
