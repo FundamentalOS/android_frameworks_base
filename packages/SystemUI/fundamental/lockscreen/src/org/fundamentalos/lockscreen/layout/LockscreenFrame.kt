@@ -39,16 +39,16 @@ class LockscreenFrame(
     /** Keeps the widgets up, also below a stretched clock: the panel needs the bottom. */
     private val rowUp: Boolean = false,
 ) {
-    val side = 20.dp
+    val side = 16.dp
     val clockTop = height * .172f
-    /** The lock is as far from the status bar's text as from the date. */
+    /** The lock is a little closer to the date than to the status bar's text. */
     private val statusBottom = statusBar / 2 + 5.5.dp
     private val dateTop = clockTop - 23.dp - DATE.dp * .96f
-    val lockY = (statusBottom + dateTop) / 2
+    val lockY = (statusBottom + dateTop) / 2 + 6.dp
     val dateBaseline = dateTop + DATE.dp * .86f
     val rowHeight = 72.dp
-    val gap = 24.dp
-    val shortcut = 46.dp
+    val gap = 16.dp
+    val shortcut = 50.dp
     /** From the sides and from the bottom alike. */
     val shortcutInset = 32.dp
     val shortcutY = height - shortcutInset - shortcut / 2
