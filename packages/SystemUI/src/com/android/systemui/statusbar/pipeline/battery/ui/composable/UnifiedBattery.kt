@@ -19,19 +19,21 @@ package com.android.systemui.statusbar.pipeline.battery.ui.composable
 
 import android.graphics.Rect
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
@@ -45,7 +47,8 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onLayoutRectChanged
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.fastFirst
@@ -59,7 +62,9 @@ import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryFrame
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryGlyph
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.PathSpec
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
+import com.android.systemui.statusbar.pipeline.shared.ui.mask
 import kotlin.math.ceil
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** Calculate the right-edge of the clip for the fill-rect, based on a level of [0-BATTERY_FULL] */
@@ -126,7 +131,9 @@ fun BatteryLayout(
     Layout(
         content = {
             BatteryBody(
-                pathSpec = BatteryFrame.bodyPathSpec,
+                pathSpec =
+                    if (attribution == null) BatteryFrame.batteryPathSpec
+                    else BatteryFrame.bodyPathSpec,
                 levelProvider = levelProvider,
                 glyphsProvider = glyphsProvider,
                 isFullProvider = isFullProvider,
@@ -144,26 +151,19 @@ fun BatteryLayout(
                             BatteryMeasurePolicy.LayoutId.Attribution(wrapped = attribution)
                         ),
                 )
-            } else {
-                BatteryCap(
-                    colorsProvider = colorsProvider,
-                    isFullProvider = isFullProvider,
-                    glyphsProvider = glyphsProvider,
-                    modifier = Modifier.layoutId(BatteryMeasurePolicy.LayoutId.Cap),
-                )
             }
         },
-        measurePolicy = BatteryMeasurePolicy(),
+        measurePolicy =
+            BatteryMeasurePolicy(hasCap = attribution == null, showProtection = showProtection),
         // [Offscreen] Enables the BlendMode.Clear usage for the battery attribution
         modifier = modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
     )
 }
 
-class BatteryMeasurePolicy : MeasurePolicy {
+class BatteryMeasurePolicy(private val hasCap: Boolean, private val showProtection: Boolean) :
+    MeasurePolicy {
     sealed class LayoutId {
         data object Frame : LayoutId()
-
-        data object Cap : LayoutId()
 
         // We don't have to depend on the whole [BatteryGlyph] here, we just need to know the
         // size so we can scale and measure appropriately
@@ -182,7 +182,8 @@ class BatteryMeasurePolicy : MeasurePolicy {
                 (BatteryFrame.innerHeight + (2 * BatteryFrame.protectionPathWidth))
         val protectionPathScaled = (scale * BatteryFrame.protectionPathWidth).roundToInt()
 
-        val batterySize = BatteryFrame.bodyPathSpec.scaledSize(scale)
+        val pathSpec = if (hasCap) BatteryFrame.batteryPathSpec else BatteryFrame.bodyPathSpec
+        val batterySize = pathSpec.scaledSize(scale)
         val batteryFramePlaceable =
             batteryFrame.measure(
                 constraints =
@@ -193,19 +194,6 @@ class BatteryMeasurePolicy : MeasurePolicy {
                         maxHeight = batterySize.height.roundToInt(),
                     )
             )
-
-        val cap = measurables.fastFirstOrNull { it.layoutId == LayoutId.Cap }
-        val capPlaceable = run {
-            cap?.let {
-                val size = BatteryFrame.capPathSpec.scaledSize(scale)
-                val w = size.width.roundToInt()
-                val h = size.height.roundToInt()
-                it.measure(
-                    constraints =
-                        constraints.copy(minWidth = w, maxWidth = w, minHeight = h, maxHeight = h)
-                )
-            }
-        }
 
         val attr = measurables.fastFirstOrNull { it.layoutId is LayoutId.Attribution }
         val attrPlaceable = run {
@@ -223,27 +211,24 @@ class BatteryMeasurePolicy : MeasurePolicy {
 
         var totalWidth: Int = batteryFramePlaceable.width
         if (attrPlaceable != null) {
-            totalWidth += (attrPlaceable.width * 0.8).roundToInt()
-        } else if (capPlaceable != null) {
-            // 1dp of padding * scale for the cap
-            totalWidth += capPlaceable.width + scale.roundToInt()
+            totalWidth += (attrPlaceable.width * (1 - attrOverlap)).roundToInt()
         }
         // End attributions can utilize [BatteryFrame.protectionPathWidth] for padding, so that can
         // be subtracted from the total width
         totalWidth -= protectionPathScaled
+        // Before the battery it is only needed for the path itself. Otherwise the space before the
+        // battery would be wider than the one between the other icons.
+        val unusedStart = if (showProtection) 0 else protectionPathScaled
+        totalWidth -= unusedStart
 
         val totalHeight = batterySize.height.roundToInt()
         return layout(totalWidth, totalHeight) {
             if (layoutDirection == LayoutDirection.Rtl) {
                 val (offsetX, placeable) =
                     when {
-                        // Attr overlaps the battery frame by 20% of its own width
+                        // Attr overlaps the battery frame by a part of its own width
                         attrPlaceable != null ->
                             (attrPlaceable.width * (1 - attrOverlap)).roundToInt() to attrPlaceable
-
-                        // Cap has exactly 1dp (scaled) of space after it
-                        capPlaceable != null ->
-                            capPlaceable.width + scale.roundToInt() to capPlaceable
 
                         else -> 0 to null
                     }
@@ -251,7 +236,7 @@ class BatteryMeasurePolicy : MeasurePolicy {
                 // Place the battery frame first so the layers are in the right order
                 batteryFramePlaceable.place(offsetX - protectionPathScaled, 0)
 
-                // Then place the cap or attribution. In RTL, it always is left-aligned
+                // Then place the attribution. In RTL, it always is left-aligned
                 placeable?.apply {
                     placeCenteredVertically(
                         placeable = this,
@@ -260,15 +245,13 @@ class BatteryMeasurePolicy : MeasurePolicy {
                     )
                 }
             } else {
-                batteryFramePlaceable.place(0, 0)
+                batteryFramePlaceable.place(-unusedStart, 0)
 
                 val (xOffset, placeable) =
                     when {
                         attrPlaceable != null ->
                             (batteryFramePlaceable.width - (attrOverlap * attrPlaceable.width))
                                 .roundToInt() to attrPlaceable
-                        capPlaceable != null ->
-                            (batteryFramePlaceable.width + scale).roundToInt() to capPlaceable
                         else -> 0 to null
                     }
 
@@ -276,7 +259,7 @@ class BatteryMeasurePolicy : MeasurePolicy {
                     placeCenteredVertically(
                         placeable = this,
                         containerHeight = batteryFramePlaceable.height,
-                        xOffset = xOffset - protectionPathScaled,
+                        xOffset = xOffset - protectionPathScaled - unusedStart,
                     )
                 }
             }
@@ -295,8 +278,9 @@ class BatteryMeasurePolicy : MeasurePolicy {
         ((outerHeight - height) / 2f).roundToInt()
 
     companion object {
-        // Overlap the attribution by 20%
-        private const val attrOverlap = 0.2f
+        // The space around the attribution already reaches into the body, and must leave "100"
+        // whole
+        private const val attrOverlap = 0f
     }
 }
 
@@ -317,124 +301,116 @@ fun BatteryBody(
     contentDescription: String = "",
     showProtection: Boolean = false,
 ) {
-    Canvas(modifier = modifier, contentDescription = contentDescription) {
-        val rtl = layoutDirection == LayoutDirection.Rtl
+    Spacer(
+        modifier
+            .semantics { this.contentDescription = contentDescription }
+            .drawWithCache {
+                val s = pathSpec.scaleTo(size.width, size.height)
+                val path = pathSpec.createPath(s)
+                val mask = mask(path)
+                onDrawBehind {
+                    val rtl = layoutDirection == LayoutDirection.Rtl
 
-        val level = levelProvider()
-        val colors = colorsProvider()
-        val glyphs = glyphsProvider()
-        val isFull = isFullProvider()
-        val frameColor =
-            getBatteryFrameColor(isFull = isFull, hasGlyphs = glyphs.isNotEmpty(), colors = colors)
-
-        val totalGlyphWidth =
-            if (glyphs.isEmpty()) {
-                0f
-            } else {
-                glyphs.map { it.width }.sum() + glyphs.zipWithNext { a, b -> a.spaceTo(b) }.sum()
-            }
-
-        val s = pathSpec.scaleTo(size.width, size.height)
-        scale(scale = s, pivot = Offset.Zero) {
-            if (isFull) {
-                // 1. If we need protection, draw that first as a stroke
-                if (showProtection && colors.needsProtection()) {
-                    drawPath(
-                        path = pathSpec.path,
-                        color = colors.attribution,
-                        style = Stroke(width = BatteryFrame.protectionPathWidth * 2),
-                    )
-                }
-                // 2. Then draw the fill. When full, the frameColor is already the fill color.
-                drawPath(pathSpec.path, frameColor)
-            } else {
-                // 1. If we need the protection path, draw that first as a stroke
-                if (showProtection && colors.needsProtection()) {
-                    drawPath(
-                        path = pathSpec.path,
-                        color = colors.attribution,
-                        style = Stroke(width = BatteryFrame.protectionPathWidth * 2),
-                    )
-                    drawPath(pathSpec.path, frameColor, blendMode = BlendMode.Clear)
-                }
-                // 2. Draw body background
-                drawPath(pathSpec.path, frameColor)
-
-                // 3. clip the fill to the level if we have it
-                if (level != null && level > 0) {
-                    clipRect(
-                        left =
-                            if (!rtl) {
-                                BatteryFrame.protectionPathWidth
-                            } else {
-                                BatteryFrame.protectionPathWidth + BatteryFrame.innerWidth -
-                                    level.scaledLevel()
-                            },
-                        top = BatteryFrame.protectionPathWidth,
-                        right =
-                            if (!rtl) {
-                                BatteryFrame.protectionPathWidth + level.scaledLevel()
-                            } else {
-                                BatteryFrame.protectionPathWidth + BatteryFrame.innerWidth
-                            },
-                        bottom = BatteryFrame.protectionPathWidth + BatteryFrame.innerHeight,
-                    ) {
-                        // 4. Draw the rounded rect fill fully, it'll be clipped above
-                        drawRoundRect(
-                            color = colors.fill,
-                            topLeft =
-                                Offset(
-                                    BatteryFrame.protectionPathWidth,
-                                    BatteryFrame.protectionPathWidth,
-                                ),
-                            size =
-                                Size(
-                                    width = BatteryFrame.innerWidth,
-                                    height = BatteryFrame.innerHeight,
-                                ),
-                            CornerRadius(x = BatteryFrame.cornerRadius),
+                    val level = levelProvider()
+                    val colors = colorsProvider()
+                    val glyphs = glyphsProvider()
+                    val isFull = isFullProvider()
+                    val frameColor =
+                        getBatteryFrameColor(
+                            isFull = isFull,
+                            hasGlyphs = glyphs.isNotEmpty(),
+                            colors = colors,
                         )
+
+                    val totalGlyphWidth =
+                        if (glyphs.isEmpty()) {
+                            0f
+                        } else {
+                            glyphs.map { it.width }.sum() +
+                                glyphs.zipWithNext { a, b -> a.spaceTo(b) }.sum()
+                        }
+
+                    // Where the fill ends. On a whole pixel, or a gap shows before the background.
+                    val end =
+                        if (isFull) {
+                            size.width
+                        } else {
+                            val filled = level?.scaledLevel() ?: 0f
+                            ((BatteryFrame.protectionPathWidth + filled) * s).roundToInt().toFloat()
+                        }
+
+                    scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f) {
+                        // 1. If we need the protection path, draw that first as a stroke
+                        if (showProtection && colors.needsProtection()) {
+                            drawPath(
+                                path = path,
+                                color = colors.attribution,
+                                style = Stroke(width = BatteryFrame.protectionPathWidth * 2 * s),
+                            )
+                            drawPath(path, Color.Black, blendMode = BlendMode.Clear)
+                        }
+                        // 2. Draw the fill up to the level and the background after it. One over
+                        // the other would draw the edge twice, and the corners at the start would
+                        // look sharper.
+                        clipRect(right = end) {
+                            drawImage(mask, colorFilter = ColorFilter.tint(colors.fill))
+                        }
+                        clipRect(left = end) {
+                            drawImage(
+                                mask,
+                                colorFilter =
+                                    ColorFilter.tint(
+                                        if (glyphs.isNotEmpty())
+                                            colors.attribution.copy(alpha = .3f)
+                                        else frameColor
+                                    ),
+                            )
+                        }
+                    }
+
+                    // Next: draw the glyphs, in the middle of the body. "100" has to be smaller.
+                    val glyphScale =
+                        s * min(1f, (BatteryFrame.innerWidth - 2 * GLYPH_MARGIN) / totalGlyphWidth)
+                    val body = BatteryFrame.bodyPathSpec.scaledSize(s)
+                    // In RTL the cap is on the left
+                    val bodyStart = if (rtl) size.width - body.width else 0f
+                    fun DrawScope.drawGlyphs(color: Color, blendMode: BlendMode) {
+                        translate(
+                            left = bodyStart + (body.width - totalGlyphWidth * glyphScale) / 2,
+                            top = body.height / 2,
+                        ) {
+                            scale(glyphScale, pivot = Offset.Zero) {
+                                var horizontalOffset = 0f
+                                glyphs.forEachIndexed { i, glyph ->
+                                    translate(left = horizontalOffset, top = -glyph.height / 2) {
+                                        drawPath(glyph.path, color, blendMode = blendMode)
+                                    }
+                                    val space =
+                                        glyphs.getOrNull(i + 1)?.let { glyph.spaceTo(it) } ?: 0f
+                                    horizontalOffset += glyph.width + space
+                                }
+                            }
+                        }
+                    }
+                    // Cut out of the fill, and in the colour of the other icons on the background
+                    val fillStart = if (rtl) size.width - end else 0f
+                    val fillEnd = if (rtl) size.width else end
+                    clipRect(left = fillStart, right = fillEnd) {
+                        drawGlyphs(Color.Black, BlendMode.Clear)
+                    }
+                    clipRect(
+                        left = if (rtl) 0f else fillEnd,
+                        right = if (rtl) fillStart else size.width,
+                    ) {
+                        drawGlyphs(colors.attribution, BlendMode.Src)
                     }
                 }
             }
-
-            // Next: draw the glyphs
-            var horizontalOffset =
-                (BatteryFrame.innerWidth - totalGlyphWidth) / 2f + BatteryFrame.protectionPathWidth
-            glyphs.forEachIndexed { i, glyph ->
-                // Move the glyph to the right spot
-                val verticalOffset =
-                    (BatteryFrame.innerHeight - glyph.height) / 2 + BatteryFrame.protectionPathWidth
-                translate(left = horizontalOffset, top = verticalOffset) {
-                    glyph.draw(this, colors)
-                }
-                val space = glyphs.getOrNull(i + 1)?.let { glyph.spaceTo(it) } ?: 0f
-                horizontalOffset += glyph.width + space
-            }
-        }
-    }
+    )
 }
 
-@Composable
-fun BatteryCap(
-    colorsProvider: () -> BatteryColors,
-    isFullProvider: () -> Boolean,
-    glyphsProvider: () -> List<BatteryGlyph>,
-    modifier: Modifier = Modifier,
-) {
-    val pathSpec = BatteryFrame.capPathSpec
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-
-    Canvas(modifier = modifier.scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f)) {
-        val colors = colorsProvider()
-        val isFull = isFullProvider()
-        val hasGlyphs = glyphsProvider().isNotEmpty()
-        val color = getBatteryFrameColor(isFull = isFull, hasGlyphs = hasGlyphs, colors = colors)
-
-        val s = pathSpec.scaleTo(size.width, size.height)
-        scale(s, pivot = Offset.Zero) { drawPath(pathSpec.path, color = color) }
-    }
-}
+/** The least space between the glyphs and the ends of the body */
+private const val GLYPH_MARGIN = 1.4f
 
 @Composable
 fun BatteryAttribution(
