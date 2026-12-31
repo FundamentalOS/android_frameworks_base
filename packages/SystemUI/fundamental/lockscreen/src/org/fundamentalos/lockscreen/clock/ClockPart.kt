@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -67,7 +68,8 @@ fun ClockView(clock: Clock, state: ClockState, settings: ClockSettings, isLunar:
 @Composable
 fun BoxScope.ClockPart(f: LockscreenFrame, state: LockscreenState) {
     val date = if (f.hasDate) null else dateText(state) // for TalkBack
-    ClockView(state.clocks.byId(state.config.clock), state.clock, state.config.clockSettings, state.config.lunar,
+    val settings = remember(state.config.clockOptions) { state.config.clockSettings }
+    ClockView(state.clocks.byId(state.config.clock), state.clock, settings, state.config.lunar,
         Modifier.align(Alignment.TopCenter).offset(y = f.clockTop).padding(horizontal = f.side).fillMaxWidth().height(f.clockHeight)
             .semantics { if (date != null) contentDescription = date })
 }
