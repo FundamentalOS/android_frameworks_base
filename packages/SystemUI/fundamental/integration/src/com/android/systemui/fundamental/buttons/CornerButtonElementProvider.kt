@@ -227,7 +227,7 @@ constructor(
                             scaleY = scale
                             translationX = press.shift.value.dp.toPx()
                         }
-                        .then(if (isFocused) Modifier.border(2.dp, Material.Control.ink, CircleShape) else Modifier),
+                        .then(if (isFocused) Modifier.border(2.dp, Material.SurfaceDim.ink, CircleShape) else Modifier),
                 )
             }
         }

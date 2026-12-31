@@ -69,11 +69,11 @@ fun StatusLine(status: StatusText?, modifier: Modifier = Modifier) {
         Box(modifier, Alignment.Center) {
             Rolling(status) {
                 val look = when {
-                    it.button -> Modifier.surface(PillShape).padding(horizontal = 16.dp, vertical = 8.dp)
+                    it.button -> Modifier.surface(PillShape, Material.SurfaceDim).padding(horizontal = 16.dp, vertical = 8.dp)
                     it.color != null -> Modifier.graphicsLayer { alpha = 1 - .3f * backdrop.doze() }
                     else -> Modifier.material()
                 }
-                val color = if (it.button) Material.Control.ink else it.color ?: Color.White
+                val color = if (it.button) Material.SurfaceDim.ink else it.color ?: Color.White
                 // While it fades it is cut off at its bounds, and a letter may reach a little out of them.
                 BasicText(it.text, Modifier.padding(horizontal = 4.dp, vertical = 2.dp).then(look),
                     textStyle(SIZE, color = color).copy(textAlign = TextAlign.Center, lineBreak = LineBreak.Heading),

@@ -38,15 +38,16 @@ import org.fundamentalos.lockscreen.clock.ClockState
 import org.fundamentalos.lockscreen.layout.LockscreenFrame
 import org.fundamentalos.ui.component.RoundFace
 import org.fundamentalos.ui.icon.Glyph
+import org.fundamentalos.ui.material.Material
 
 /** One of the corner buttons, without what it does: see [cornerButton]. */
 @Composable
 fun CornerButtonFace(button: CornerButton?, modifier: Modifier = Modifier) {
     val icon = if (button?.glyph == null) button?.icon else null
     val picture = remember(icon) { icon?.takeUnless { it.isSymbol() } }
-    if (picture == null) RoundFace(if (button == null) Glyph.Plus else button.glyph, modifier, button?.icon)
+    if (picture == null) RoundFace(if (button == null) Glyph.Plus else button.glyph, modifier, button?.icon, surface = Material.SurfaceDim)
     else Box(modifier, Alignment.Center) {
-        RoundFace(null, Modifier.fillMaxSize())
+        RoundFace(null, Modifier.fillMaxSize(), surface = Material.SurfaceDim)
         Canvas(Modifier.size(24.dp)) {
             picture.setTintList(null)
             picture.setBounds(0, 0, size.width.toInt(), size.height.toInt())

@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -74,7 +73,7 @@ class LiveBackdrop : Backdrop {
 
     override fun blurred(m: Material): ImageBitmap {
         if (m !in _wanted.value) _wanted.update { it + m }
-        return pictures[m] ?: PLAIN.getOrPut(m) { onePixel(plain(m)) }
+        return pictures[m] ?: PLAIN.getOrPut(m) { onePixel(m.plain) }
     }
 
     /** Has all of [materials] made from the next picture on; null: only what the lock screen itself needs. */
@@ -108,19 +107,12 @@ class LiveBackdrop : Backdrop {
     }
 
     companion object {
-        private val ALWAYS = setOf(Material.Text, Material.Control)
+        /** All but those of panels. */
+        private val ALWAYS = Material.presets.toSet() - Material.PanelLight - Material.PanelDark
         /** [soft] is only blurred. */
-        private val SOFT = Material(1f, 1f, 0f)
+        private val SOFT = Material(1f, 0f, 10f, plain = Color.Black)
         /** Only used while drawing, which is on the main thread. */
         private val PLAIN = HashMap<Material, ImageBitmap>()
-
-        /** [m] without a wallpaper. It is white unless the symbols on it are, too. */
-        fun plain(m: Material): Color =
-            when {
-                m == SOFT -> Color.Black
-                m == Material.Text || m.ink.luminance() < .5f -> Color.White
-                else -> m.doze
-            }
 
         private fun onePixel(color: Color): ImageBitmap =
             Bitmap.createBitmap(intArrayOf(color.toArgb()), 1, 1, Bitmap.Config.ARGB_8888).asImageBitmap()

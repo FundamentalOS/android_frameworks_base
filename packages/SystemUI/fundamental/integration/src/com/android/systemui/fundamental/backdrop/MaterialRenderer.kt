@@ -69,16 +69,14 @@ class MaterialRenderer(private val width: Int, private val height: Int, private 
     }
 
     private fun effect(m: Material, opacity: Float): RenderEffect {
-        val plain = LiveBackdrop.plain(m)
         val colours =
             RuntimeShader(COLOURS).apply {
                 setFloatUniform("contrast", m.contrast)
                 setFloatUniform("saturation", m.saturation)
                 setFloatUniform("add", m.add)
-                setFloatUniform("white", m.white)
+                setFloatUniform("knee", m.knee)
                 setFloatUniform("cap", m.cap)
-                setFloatUniform("lift", m.lift)
-                setFloatUniform("plain", plain.red, plain.green, plain.blue)
+                setFloatUniform("plain", m.plain.red, m.plain.green, m.plain.blue)
                 setFloatUniform("opacity", opacity)
             }
         // The inverse of what the system makes of a radius, because ours is a standard deviation.
@@ -165,9 +163,8 @@ class MaterialRenderer(private val width: Int, private val height: Int, private 
             uniform float contrast;
             uniform float saturation;
             uniform float add;
-            uniform float white;
+            uniform float knee;
             uniform float cap;
-            uniform float lift;
             uniform float3 plain;
             uniform float opacity;
 
@@ -177,14 +174,13 @@ class MaterialRenderer(private val width: Int, private val height: Int, private 
                 // Still as dark as on black, which is how the display shows it.
                 float3 c = s.rgb / max(there, 0.004);
                 float l = dot(c, float3(0.2126, 0.7152, 0.0722));
-                if (cap < 1.0 && l > 0.0) {
-                    float m = cap * (1.0 - exp(-l / cap));
+                if (l > knee) {
+                    float room = max(cap - knee, 0.0001);
+                    float m = knee + room * (1.0 - exp(-(l - knee) / room));
                     c *= m / l;
                     l = m;
                 }
-                float a = add + lift * (1.0 - clamp((l - 0.38) / 0.12, 0.0, 1.0));
-                c = clamp(contrast * (l + saturation * (c - l)) + a, 0.0, 1.0);
-                c += white * (1.0 - c);
+                c = clamp(contrast * (l + saturation * (c - l)) + add, 0.0, 1.0);
                 return half4(half3(mix(plain, c, there)), 1.0);
             }
             """
