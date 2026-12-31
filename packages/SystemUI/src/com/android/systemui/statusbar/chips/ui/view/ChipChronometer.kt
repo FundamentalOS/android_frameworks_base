@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2021 The Android Open Source Project
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,7 +21,7 @@ import android.content.Context
 import android.util.AttributeSet
 import android.widget.Chronometer
 import androidx.annotation.UiThread
-import kotlin.math.ceil
+import com.android.internal.widget.NotificationChronometer
 
 /**
  * A [Chronometer] specifically for chips in the status bar that show ongoing duration of an
@@ -79,7 +79,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyle: Int = 0) :
 
         // Evaluate how wide the text *wants* to be if it had unlimited space.
         super.onMeasure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), heightMeasureSpec)
-        val desiredTextWidth = measuredWidth.coerceAtLeast(widestTextWidth())
+        val desiredTextWidth =
+            measuredWidth.coerceAtLeast(NotificationChronometer.getWidestWidth(this))
 
         // Evaluate how wide the text *can* be based on the enforced constraints
         val enforcedTextWidth = resolveSize(desiredTextWidth, widthMeasureSpec)
@@ -98,16 +99,5 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyle: Int = 0) :
             )
             setMeasuredDimension(desiredTextWidth, MeasureSpec.getSize(heightMeasureSpec))
         }
-    }
-
-    /** How wide the view is when all digits of the current text are the widest one. */
-    private fun widestTextWidth(): Int {
-        val widest =
-            (0..9).maxOf { digit ->
-                val digits =
-                    text.map { if (it.isDigit()) it - it.digitToInt() + digit else it }
-                paint.measureText(digits.joinToString(""))
-            }
-        return ceil(widest).toInt() + compoundPaddingLeft + compoundPaddingRight
     }
 }
