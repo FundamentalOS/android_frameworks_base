@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -144,12 +143,10 @@ private fun MobileIcon(state: MobileIconState, iconModel: SignalIconModel.Cellul
         Spacer(Modifier.size(spacing))
 
         val height = with(LocalDensity.current) { MobileIconDimensions.RoamingIconHeightSp.toDp() }
-        val paddingTop =
-            with(LocalDensity.current) { MobileIconDimensions.RoamingIconPaddingTopSp.toDp() }
         Image(
             painter = painterResource(R.drawable.stat_sys_roaming_updated),
             contentDescription = stringResource(R.string.data_connection_roaming),
-            modifier = Modifier.height(height).offset(y = paddingTop),
+            modifier = Modifier.height(height),
             colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
             contentScale = ContentScale.FillHeight,
         )
@@ -161,6 +158,5 @@ private object MobileIconDimensions {
     val IconSpacingSp = 2.sp
     // The wedge is low where it starts, so the space looks wider than it is
     val NetworkTypeIconSpacing = 3.5.sp
-    val RoamingIconHeightSp = 10.sp
-    val RoamingIconPaddingTopSp = 1.sp
+    val RoamingIconHeightSp = 12.sp
 }

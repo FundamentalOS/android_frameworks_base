@@ -1,24 +1,25 @@
 <!--
-Copyright (C) 2015 The Android Open Source Project
+     Copyright (C) 2026 FundamentalOS
 
-   Licensed under the Apache License, Version 2.0 (the "License");
-    you may not use this file except in compliance with the License.
-    You may obtain a copy of the License at
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
 
-         http://www.apache.org/licenses/LICENSE-2.0
+          http://www.apache.org/licenses/LICENSE-2.0
 
-    Unless required by applicable law or agreed to in writing, software
-    distributed under the License is distributed on an "AS IS" BASIS,
-    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-    See the License for the specific language governing permissions and
-    limitations under the License.
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
 -->
+<!-- The letters are those of Fundamental Sans -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-        android:width="21.0dp"
-        android:height="21.0dp"
-        android:viewportWidth="24.0"
-        android:viewportHeight="24.0">
+    android:width="19.00dp"
+    android:height="13dp"
+    android:viewportWidth="19.00"
+    android:viewportHeight="13">
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M22.1,4.2L1.9,4.2C1.0,4.2 0.2,5.0 0.2,5.9l0.0,12.1c0.0,1.0 0.8,1.8 1.8,1.8l20.1,0.0c1.0,0.0 1.8,-0.8 1.8,-1.8L23.9,5.9C23.8,5.0 23.0,4.2 22.1,4.2zM8.0,9.3L5.5,9.3L5.5,16.0L3.9,16.0L3.9,9.3L1.5,9.3L1.5,8.1L8.0,8.1L8.0,9.3zM15.3,9.3l-2.5,0.0l0.0,6.6l-1.6,0.0L11.2,9.3L8.7,9.3L8.7,8.1l6.5,0.0L15.2,9.3zM19.7,13.2L19.7,16.0l-1.6,0.0l0.0,-2.8l-2.7,-5.0l1.7,0.0l1.7,3.7l1.7,-3.7l1.7,0.0L19.7,13.2z"/>
+        android:fillColor="#000"
+        android:pathData="M0 4.652C0 3.281 0 2.824 0.262 2.31C0.376 2.086 0.525 1.881 0.703 1.703C0.881 1.525 1.086 1.376 1.31 1.262C1.824 1 2.281 1 3.652 1H15.348C16.719 1 17.176 1 17.69 1.262C17.914 1.376 18.119 1.525 18.297 1.703C18.475 1.881 18.624 2.086 18.738 2.31C19 2.824 19 3.281 19 4.652V8.348C19 9.719 19 10.176 18.738 10.69C18.624 10.914 18.475 11.119 18.297 11.297C18.119 11.475 17.914 11.624 17.69 11.738C17.176 12 16.719 12 15.348 12H3.652C2.281 12 1.824 12 1.31 11.738C1.086 11.624 0.881 11.475 0.703 11.297C0.525 11.119 0.376 10.914 0.262 10.69C0 10.176 0 9.719 0 8.348ZM14.914 9.649Q15.06 9.649 15.187 9.595Q15.315 9.54 15.411 9.443Q15.508 9.347 15.563 9.22Q15.617 9.092 15.617 8.946V7.405L17.468 4.615Q17.562 4.474 17.582 4.322Q17.602 4.169 17.559 4.027Q17.516 3.884 17.421 3.769Q17.325 3.655 17.188 3.587Q17.05 3.519 16.881 3.519Q16.69 3.519 16.526 3.615Q16.361 3.711 16.268 3.877L15.366 5.433Q15.29 5.563 15.222 5.693Q15.154 5.824 15.09 5.961Q15.026 6.099 14.963 6.253Q14.944 6.3 14.925 6.348Q14.905 6.301 14.885 6.255Q14.818 6.102 14.751 5.964Q14.684 5.827 14.613 5.696Q14.542 5.565 14.462 5.433L13.512 3.863Q13.416 3.703 13.254 3.611Q13.092 3.519 12.906 3.519Q12.736 3.519 12.597 3.587Q12.459 3.656 12.364 3.772Q12.269 3.888 12.227 4.032Q12.185 4.177 12.206 4.33Q12.227 4.482 12.323 4.623L14.211 7.405V8.946Q14.211 9.092 14.266 9.22Q14.321 9.347 14.417 9.443Q14.514 9.54 14.641 9.595Q14.769 9.649 14.914 9.649ZM3.203 4.755V8.945Q3.203 9.091 3.257 9.219Q3.312 9.347 3.409 9.444Q3.507 9.541 3.635 9.596Q3.763 9.651 3.909 9.651Q4.055 9.651 4.183 9.596Q4.311 9.541 4.408 9.444Q4.504 9.347 4.559 9.219Q4.614 9.091 4.614 8.945V4.755H5.841Q5.96 4.755 6.065 4.71Q6.169 4.665 6.249 4.586Q6.328 4.506 6.373 4.402Q6.417 4.297 6.417 4.178Q6.417 4.058 6.373 3.954Q6.328 3.85 6.249 3.77Q6.169 3.69 6.065 3.646Q5.96 3.601 5.841 3.601H1.974Q1.855 3.601 1.751 3.646Q1.646 3.69 1.567 3.77Q1.487 3.85 1.442 3.954Q1.398 4.058 1.398 4.178Q1.398 4.297 1.442 4.402Q1.487 4.506 1.567 4.586Q1.646 4.665 1.751 4.71Q1.855 4.755 1.974 4.755ZM8.455 4.755V8.945Q8.455 9.091 8.509 9.219Q8.564 9.347 8.661 9.444Q8.759 9.541 8.887 9.596Q9.015 9.651 9.161 9.651Q9.307 9.651 9.435 9.596Q9.563 9.541 9.66 9.444Q9.757 9.347 9.812 9.219Q9.867 9.091 9.867 8.945V4.755H11.093Q11.212 4.755 11.317 4.71Q11.421 4.665 11.501 4.586Q11.58 4.506 11.625 4.402Q11.669 4.297 11.669 4.178Q11.669 4.058 11.625 3.954Q11.58 3.85 11.501 3.77Q11.421 3.69 11.317 3.646Q11.212 3.601 11.093 3.601H7.227Q7.107 3.601 7.003 3.646Q6.898 3.69 6.819 3.77Q6.739 3.85 6.695 3.954Q6.65 4.058 6.65 4.178Q6.65 4.297 6.695 4.402Q6.739 4.506 6.819 4.586Q6.898 4.665 7.003 4.71Q7.107 4.755 7.227 4.755Z" />
 </vector>

@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,12 +20,14 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.compose
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.font.DeviceFontFamilyName
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
@@ -46,16 +49,17 @@ fun TextIcon(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-// displayLargeEmphasized most closely matches the style of the other network type SVG icons based
-// on the font variation axes
-private val textIconTextStyle
+private val FundamentalSansRounded =
+    FontFamily(Font(DeviceFontFamilyName("fundamental-sans-rounded"), FontWeight(650)))
+
+// The same font, size and weight as the letters of the other network types, which are drawables
+internal val textIconTextStyle
     @Composable
     @ReadOnlyComposable
     get() =
         LocalTextStyle.current.copy(
-            fontSize = 15.sp,
-            fontFamily = MaterialTheme.typography.displayLargeEmphasized.fontFamily,
-            fontStyle = MaterialTheme.typography.displayLargeEmphasized.fontStyle,
+            fontSize = 14.sp,
+            fontFamily = FundamentalSansRounded,
             fontWeight = FontWeight(650),
             platformStyle = PlatformTextStyle(includeFontPadding = false),
             lineHeightStyle =

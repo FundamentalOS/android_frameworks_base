@@ -21,7 +21,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -47,7 +46,6 @@ import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobil
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.IconSpacingSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.RatIndicatorPaddingSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.RoamingIconHeightSp
-import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.RoamingIconPaddingTopSp
 
 /**
  * The dual sim icon that shows both connections stacked vertically with the active connection on
@@ -116,11 +114,10 @@ fun StackedMobileIcon(viewModel: StackedMobileIconViewModel, modifier: Modifier 
 
         if (viewModel.roaming) {
             val height = with(LocalDensity.current) { RoamingIconHeightSp.toDp() }
-            val paddingTop = with(LocalDensity.current) { RoamingIconPaddingTopSp.toDp() }
             Image(
                 painter = painterResource(R.drawable.stat_sys_roaming_updated),
                 contentDescription = null, // set on the top level Row
-                modifier = Modifier.height(height).offset(y = paddingTop).clearAndSetSemantics {},
+                modifier = Modifier.height(height).clearAndSetSemantics {},
                 colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
                 contentScale = ContentScale.FillHeight,
             )
@@ -132,6 +129,5 @@ private object StackedMobileIconDimensions {
     val IconHeightSp = 12.sp
     val IconSpacingSp = 2.sp
     val RatIndicatorPaddingSp = 1.5.sp // 3.5.sp total between RAT and signal
-    val RoamingIconHeightSp = 10.sp
-    val RoamingIconPaddingTopSp = 1.sp
+    val RoamingIconHeightSp = 12.sp
 }
