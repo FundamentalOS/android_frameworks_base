@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -1003,8 +1004,6 @@ private class AODPromotedNotificationViewUpdater(root: View) {
 
         chronometer = chronometerStub?.inflate() as Chronometer
         chronometerStub = null
-
-        chronometer?.appendFontFeatureSetting("tnum")
     }
 
     private fun inflateOldProgressBar() {
@@ -1146,10 +1145,6 @@ private fun Notification.ProgressStyle.Point.toSkeleton(): Notification.Progress
         it.id = id
         it.color = SecondaryText.colorInt
     }
-}
-
-private fun TextView.appendFontFeatureSetting(newSetting: String) {
-    fontFeatureSettings = (fontFeatureSettings?.let { "$it," } ?: "") + newSetting
 }
 
 private fun ImageView.setRightIconState(width: Int, height: Int, marginEnd: Int) {

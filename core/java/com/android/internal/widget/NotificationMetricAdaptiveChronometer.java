@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -39,7 +40,7 @@ import java.util.function.LongSupplier;
  * @hide
  */
 @RemoteViews.RemoteView
-public class NotificationMetricAdaptiveChronometer extends Chronometer {
+public class NotificationMetricAdaptiveChronometer extends NotificationChronometer {
 
     private final NotificationMetricAdaptiveTextHelper mHelper =
             new NotificationMetricAdaptiveTextHelper();
