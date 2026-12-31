@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2020 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -1740,8 +1741,13 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             if (wt == null || !wt.isVisible()) continue;
             final WindowState target = wt.mDisplayContent.mWallpaperController.getWallpaperTarget();
             final boolean isTargetInvisible = target == null || !target.mToken.isVisible();
+            // As with activities, the tokens that are visible at the end are not known for a
+            // transient launch. If a later transition is already collecting the wallpaper, then
+            // that one will hide it.
             final boolean isWallpaperVisibleAtEnd =
-                    wt.isVisibleRequested() || mVisibleAtTransitionEndTokens.contains(wt);
+                    wt.isVisibleRequested() || mVisibleAtTransitionEndTokens.contains(wt)
+                            || (mTransientLaunches != null
+                                    && mController.inCollectingTransition(wt));
             if (isTargetInvisible || !isWallpaperVisibleAtEnd) {
                 ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS,
                         "  Commit wallpaper becoming invisible: %s", wt);

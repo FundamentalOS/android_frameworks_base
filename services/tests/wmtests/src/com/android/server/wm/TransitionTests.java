@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2020 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -2132,6 +2133,63 @@ public class TransitionTests extends WindowTestsBase {
 
         verify(taskSnapshotController, times(1)).recordSnapshot(eq(task1));
         assertTrue(enteringAnimReports.contains(activity2));
+    }
+
+    @Test
+    public void testTransientLaunchKeepsWallpaperForNextTransition() {
+        final TransitionController controller = new TestTransitionController(mAtm);
+        controller.setSyncEngine(mWm.mSyncEngine);
+        controller.mSnapshotController = mWm.mSnapshotController;
+        controller.registerTransitionPlayer(new ITransitionPlayer.Default(),
+                null /* playerProc */);
+
+        final Task appTask = createTask(mDisplayContent);
+        final ActivityRecord app = createActivityRecord(appTask);
+        app.setVisibleRequested(true);
+        app.setVisible(true);
+        final Task homeTask = createTask(mDisplayContent);
+        final ActivityRecord home = createActivityRecord(homeTask);
+        home.setVisibleRequested(false);
+        home.setVisible(false);
+        final WallpaperWindowToken wallpaper = new WallpaperWindowToken(mWm, mock(IBinder.class),
+                null /* options */);
+        mDisplayContent.addWindowToken(wallpaper);
+        final WindowState homeWindow = newWindowBuilder("home", TYPE_BASE_APPLICATION)
+                .setWindowToken(home).build();
+        spyOn(mDisplayContent.mWallpaperController);
+        doReturn(homeWindow).when(mDisplayContent.mWallpaperController).getWallpaperTarget();
+        wallpaper.setVisibleRequested(false);
+
+        // Swipe to home.
+        final Transition toHome = createTestTransition(TRANSIT_OPEN, controller);
+        controller.moveToCollecting(toHome);
+        toHome.collect(home);
+        toHome.collect(wallpaper);
+        toHome.collect(app);
+        toHome.setTransientLaunch(home, appTask);
+        home.setVisibleRequested(true);
+        home.setVisible(true);
+        wallpaper.setVisibleRequested(true);
+        wallpaper.commitVisibility(true);
+        app.setVisibleRequested(false);
+        mWm.mSyncEngine.abort(toHome.getSyncId());
+
+        // Open an app before the swipe is finished.
+        final Transition openApp = createTestTransition(TRANSIT_OPEN, controller);
+        controller.moveToCollecting(openApp);
+        openApp.collect(home);
+        openApp.collect(wallpaper);
+        home.setVisibleRequested(false);
+        wallpaper.setVisibleRequested(false);
+
+        controller.finishTransition(ActionChain.testFinish(toHome));
+        assertTrue(home.isVisible());
+        assertTrue(wallpaper.isVisible());
+
+        mWm.mSyncEngine.abort(openApp.getSyncId());
+        controller.finishTransition(ActionChain.testFinish(openApp));
+        assertFalse(home.isVisible());
+        assertFalse(wallpaper.isVisible());
     }
 
     @Test
