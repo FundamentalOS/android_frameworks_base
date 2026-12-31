@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -39,7 +39,6 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import org.fundamentalos.lockscreen.config.LockscreenConfig
 
 /**
  * Whose apps the widgets show: a context of the user who is looking at them. Null: that of the composition, which
@@ -58,8 +57,8 @@ internal object AppSymbols {
     /** The longer side of a symbol, as a part of the disc. */
     private const val LONGEST = 34f / 58
 
-    /** Twice as many as fit into a row, for two users. */
-    private val cache = LruCache<String, AppSymbol>(2 * LockscreenConfig.COLUMNS)
+    /** The list of the editor shows many; the lock screen itself no more than a row for each user. */
+    private val cache = LruCache<String, AppSymbol>(32)
 
     fun known(context: Context, component: String): AppSymbol? = cache[key(context, component)]
 
