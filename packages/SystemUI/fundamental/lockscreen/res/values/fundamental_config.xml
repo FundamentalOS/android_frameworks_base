@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 FundamentalOS
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<resources>
+    <!-- The widgets of the lock screen until the user chooses others: four columns in all. The package and the id of a
+         widget, and after a colon its columns, 1 or 2; or the activity of an app, for a shortcut to that. What is not
+         installed stays empty. -->
+    <string-array name="config_fundamental_lockscreen_widgets" translatable="false">
+        <item>org.fundamentalos.intelligence/weather:2</item>
+        <item>org.fundamentalos.intelligence/battery:1</item>
+        <item>com.android.calculator2/com.android.calculator2.Calculator</item>
+    </string-array>
+
+    <!-- The widget that shows the level of the battery: while it is there, the line at the bottom does not. -->
+    <string name="config_fundamental_lockscreen_battery_widget" translatable="false">org.fundamentalos.intelligence/battery</string>
+</resources>

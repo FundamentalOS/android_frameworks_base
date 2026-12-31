@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,9 +16,10 @@
 
 package org.fundamentalos.lockscreen.config
 
+import android.content.res.Resources
 import androidx.compose.ui.unit.coerceIn
 import org.fundamentalos.clock.ClockSettings
-import org.fundamentalos.lockscreen.LockscreenContract
+import org.fundamentalos.lockscreen.R
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -27,11 +28,7 @@ data class LockscreenConfig(
     val clock: String = "digital",
     /** In dp; 0 is the clock's own default. */
     val clockHeight: Float = 0f,
-    val widgets: List<Widget> = listOf(
-        Widget.Provided(LockscreenContract.WIDGET_WEATHER, 2),
-        Widget.Provided(LockscreenContract.WIDGET_BATTERY, 1),
-        Widget.App(CALCULATOR),
-    ),
+    val widgets: List<Widget> = emptyList(),
     val widgetPlace: WidgetPlace = WidgetPlace.BelowClock,
     /** Only matters where the lunar calendar is used at all. */
     val lunar: Boolean = true,
@@ -43,7 +40,9 @@ data class LockscreenConfig(
     val publicApps: Set<String> = emptySet(),
 ) {
     val clockSettings get() = ClockSettings(clockOptions)
-    val hasBattery get() = widgets.any { it is Widget.Provided && it.id == LockscreenContract.WIDGET_BATTERY }
+
+    fun hasBattery(resources: Resources) = resources.getString(R.string.config_fundamental_lockscreen_battery_widget)
+        .let { battery -> widgets.any { it is Widget.Provided && it.id == battery } }
 
     fun toJson(): String = JSONObject()
         .put("version", 1)
@@ -64,10 +63,16 @@ data class LockscreenConfig(
 
     companion object {
         const val COLUMNS = 4
-        /** The one that comes with the system. */
-        private const val CALCULATOR = "com.android.calculator2/com.android.calculator2.Calculator"
 
-        fun fromJson(s: String?): LockscreenConfig = try {
+        /** For somebody who has not changed anything yet. */
+        fun default(resources: Resources) =
+            LockscreenConfig(widgets = resources.getStringArray(R.array.config_fundamental_lockscreen_widgets).map {
+                val columns = it.substringAfterLast(':', "")
+                if (columns.isEmpty()) Widget.App(it) else Widget.Provided(it.substringBeforeLast(':'), columns.toInt())
+            })
+
+        /** The [default] if there is nothing in [s], or something that cannot be read. */
+        fun fromJson(s: String?, resources: Resources): LockscreenConfig = try {
             val o = JSONObject(s!!)
             val a = o.getJSONArray("widgets")
             LockscreenConfig(
@@ -76,9 +81,8 @@ data class LockscreenConfig(
                 (0 until a.length()).mapNotNull {
                     val w = a.getJSONObject(it)
                     when (w.getString("type")) {
-                        "battery" -> Widget.Provided(LockscreenContract.WIDGET_BATTERY, 1)
                         "app" -> Widget.App(w.getString("component"))
-                        "provided" -> Widget.Provided(fullId(w.getString("id")), w.getInt("columns").coerceIn(1, 2))
+                        "provided" -> Widget.Provided(w.getString("id"), w.getInt("columns").coerceIn(1, 2))
                         else -> null
                     }
                 }.distinct().fold(emptyList()) { row, w -> if (row.sumOf(Widget::columns) + w.columns <= COLUMNS) row + w else row },
@@ -89,10 +93,7 @@ data class LockscreenConfig(
                 o.optJSONArray("publicApps")?.let { v -> List(v.length(), v::getString).toSet() }.orEmpty(),
             )
         } catch (_: Exception) {
-            LockscreenConfig()
+            default(resources)
         }
-
-        /** Before other apps could supply widgets, the ids of our own were saved without the package. */
-        private fun fullId(id: String) = if ('/' in id) id else "${LockscreenContract.OWN_WIDGETS_PACKAGE}/$id"
     }
 }

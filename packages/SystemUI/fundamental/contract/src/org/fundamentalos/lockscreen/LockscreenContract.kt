@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,7 +16,7 @@
 
 package org.fundamentalos.lockscreen
 
-/** What SystemUI, the editor and our own widgets have agreed on. */
+/** What SystemUI and the editor have agreed on. */
 object LockscreenContract {
     /** Settings.Secure, per user: the lock screen as the editor saved it, see LockscreenConfig.toJson(). */
     const val SETTING_CONFIG = "fundamental_lockscreen_config"
@@ -30,9 +30,4 @@ object LockscreenContract {
     /** The service of SystemUI that hands out an IWidgetHost. Guarded by WidgetContract.PERMISSION_BIND. */
     const val WIDGET_HOST_PACKAGE = "com.android.systemui"
     const val WIDGET_HOST_SERVICE = "com.android.systemui.fundamental.widgets.WidgetHostService"
-
-    /** Supplies our own widgets, in the same way as every other app. */
-    const val OWN_WIDGETS_PACKAGE = "org.fundamentalos.intelligence"
-    const val WIDGET_WEATHER = "$OWN_WIDGETS_PACKAGE/weather"
-    const val WIDGET_BATTERY = "$OWN_WIDGETS_PACKAGE/battery"
 }

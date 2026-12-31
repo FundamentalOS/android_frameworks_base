@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,6 +16,7 @@
 
 package com.android.systemui.fundamental
 
+import android.content.Context
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
@@ -32,12 +33,18 @@ import org.fundamentalos.lockscreen.config.LockscreenConfig
 @SysUISingleton
 class ConfigSource
 @Inject
-constructor(@Application scope: CoroutineScope, private val settings: SecureSettingsRepository) {
+constructor(
+    @Application context: Context,
+    @Application scope: CoroutineScope,
+    private val settings: SecureSettingsRepository,
+) {
+    private val resources = context.resources
+
     val config: StateFlow<LockscreenConfig> =
         settings
             .stringSetting(LockscreenContract.SETTING_CONFIG, null)
-            .map(LockscreenConfig::fromJson)
-            .stateIn(scope, SharingStarted.Eagerly, LockscreenConfig())
+            .map { LockscreenConfig.fromJson(it, resources) }
+            .stateIn(scope, SharingStarted.Eagerly, LockscreenConfig.default(resources))
 
     suspend fun save(config: LockscreenConfig) = settings.setString(LockscreenContract.SETTING_CONFIG, config.toJson())
 }
