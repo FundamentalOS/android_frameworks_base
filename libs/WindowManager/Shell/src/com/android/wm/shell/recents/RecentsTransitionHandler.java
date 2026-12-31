@@ -1052,7 +1052,11 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                         // the pausing apps.
                         t.setLayer(target.leash, layer);
                     } else if (taskInfo != null && taskInfo.topActivityType == ACTIVITY_TYPE_HOME) {
-                        if (!mDesktopState.shouldShowHomeBehindDesktop(mDisplayId)) {
+                        // If a task is kept where it is, it does not cover Home, and Home is on
+                        // screen already. Hiding it until the launcher draws its first frame
+                        // would show the bare wallpaper behind the task for a few frames.
+                        if (!mDesktopState.shouldShowHomeBehindDesktop(mDisplayId)
+                                && !mKeepTaskTransform) {
                             ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
                                     "  hiding home taskId=%d", taskInfo.taskId);
                             // Hide the Home task (Launcher) so that it doesn't cause a flicker by
