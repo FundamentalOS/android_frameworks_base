@@ -60,6 +60,6 @@ fun BoxScope.LockPart(f: LockscreenFrame, state: LockscreenState, visible: Boole
             contentDescription = label
             role = Role.Button
             onClick(action) { tap(); true }
-        }, Alignment.Center) { LockIcon(state.lock, Modifier.size(28.dp).material()) }
+        }, Alignment.Center) { LockIcon(state.lock, Modifier.size(LOCK_BOX.dp).material()) }
     }
 }

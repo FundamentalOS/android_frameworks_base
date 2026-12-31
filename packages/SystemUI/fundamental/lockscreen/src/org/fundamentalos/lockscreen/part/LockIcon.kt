@@ -32,6 +32,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
@@ -56,8 +57,14 @@ enum class LockState { Locked, Scanning, Unlocked, Failed }
 /** A match is often there sooner than this, and then the lock opens without showing the face at all. */
 const val SCAN_DELAY = 120L
 
+/** The width of the icon where the lock is drawn on 24: room for the open shackle and for shaking the head. */
+const val LOCK_BOX = 32
+private const val MARGIN = (LOCK_BOX - 24) / 2f
+/** Where the free end of the open shackle is, in degrees above the middle of its arc. */
+private const val OPEN_CUT = 14f
+
 /**
- * The padlock at the top. While the camera looks for a face its body turns into one, which looks around;
+ * The padlock at the top, closed and open the same as in Material Symbols. While the camera looks for a face its body turns into one, which looks around;
  * it smiles and becomes an open lock, or shakes its head and becomes a closed one again.
  */
 @Composable
@@ -94,7 +101,7 @@ fun LockIcon(state: LockState, modifier: Modifier = Modifier) {
                     }
                     coroutineScope {
                         launch { face.animateTo(0f, spring(.8f, 380f)) }
-                        launch { open.animateTo(1f, spring(.5f, 380f)) }
+                        launch { open.animateTo(1f, spring(.65f, 300f)) }
                     }
                 }
                 LockState.Failed -> {
@@ -131,27 +138,40 @@ fun LockIcon(state: LockState, modifier: Modifier = Modifier) {
 
     val shackle = remember { Path() }
     val mouth = remember { Path() }
-    // The eyes and the mouth are holes, which needs a layer of its own.
+    // The keyhole, the eyes and the mouth are holes, which needs a layer of its own.
     Canvas(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         val f = face.value
         val o = open.value
-        val s = size.minDimension / 24
+        val s = size.minDimension / LOCK_BOX
         scale(s, s, Offset.Zero) {
-            translate(shake.value, 0f) {
-                // Open, it is pulled out and only its left leg is still inside of the body.
-                val up = 2.7f * o - 4.5f * f
+            // The face is a little larger than the lock.
+            translate(MARGIN + shake.value, MARGIN) { scale(lerp(1f, 1.17f, f), Offset(12f, 12f)) {
+                // It is lifted out and turns around the leg that stays, to the other side of it: seen from the front it gets
+                // narrow and wide again. The free leg ends up as a piece of the arc.
+                val turned = o * (1 - f)
+                val up = 9f * (turned * (1 - turned)).coerceAtLeast(0f) - 4.5f * f
+                val fixed = 16 - 2 * turned
+                val free = 8 + 14 * turned
+                val leg = 4 * (1 - turned / .4f)
+                val cut = OPEN_CUT * ((turned - .4f) / .6f).coerceIn(0f, 1f)
                 shackle.rewind()
-                shackle.moveTo(8.5f, 11f)
-                shackle.lineTo(8.5f, 7.7f - up)
-                shackle.cubicTo(8.5f, 5.77f - up, 10.07f, 4.2f - up, 12f, 4.2f - up)
-                shackle.cubicTo(13.93f, 4.2f - up, 15.5f, 5.77f - up, 15.5f, 7.7f - up)
-                shackle.lineTo(15.5f, 10.5f - 2.7f * o.coerceAtLeast(0f) * (1 - f))
-                if (f < .9f) drawPath(shackle, Color.White, style = Stroke(1.5f, cap = StrokeCap.Round))
+                if (leg > 0) {
+                    shackle.moveTo(free, 6f - up + leg)
+                    shackle.lineTo(free, 6f - up)
+                }
+                val arc = Rect(minOf(fixed, free), 2f - up, maxOf(fixed, free), 10f - up)
+                if (free < fixed) shackle.arcTo(arc, 180 + cut, 180 - cut, forceMoveTo = leg <= 0)
+                else shackle.arcTo(arc, -cut, cut - 180, forceMoveTo = leg <= 0)
+                shackle.lineTo(fixed, 10f)
+                if (f < .9f) drawPath(shackle, Color.White, style = Stroke(2f, cap = StrokeCap.Round))
 
-                val left = lerp(5.8f, 3.4f, f)
-                val top = lerp(10.5f, 3.9f, f)
-                val bottom = lerp(20f, 21.1f, f)
-                drawRoundRect(Color.White, Offset(left, top), Size(24 - 2 * left, bottom - top), CornerRadius(lerp(1.2f, 8.6f, f)))
+                val left = lerp(4f, 3.4f, f)
+                val top = lerp(8f, 3.9f, f)
+                val bottom = lerp(22f, 21.1f, f)
+                drawRoundRect(Color.White, Offset(left, top), Size(24 - 2 * left, bottom - top), CornerRadius(lerp(2f, 8.6f, f)))
+
+                val keyhole = 2 * (1 - f / .4f)
+                if (keyhole > 0) drawCircle(Color.Black, keyhole, Offset(12f, 15f), blendMode = BlendMode.Clear)
 
                 val shown = ((f - .45f) / .55f).coerceIn(0f, 1f)
                 if (shown > 0) translate(look.value * 1.5f + shake.value * .5f, 0f) {
@@ -167,7 +187,7 @@ fun LockIcon(state: LockState, modifier: Modifier = Modifier) {
                     mouth.quadraticTo(12f, 15.2f + deep * 1.3f * shown, 12 + half, 15.2f)
                     drawPath(mouth, Color.Black, style = Stroke(1.5f * shown, cap = StrokeCap.Round), blendMode = BlendMode.Clear)
                 }
-            }
+            } }
         }
     }
 }
