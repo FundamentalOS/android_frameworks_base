@@ -17,12 +17,11 @@
 package org.fundamentalos.lockscreen.part
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -34,15 +33,17 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
 import kotlin.math.PI
 import org.fundamentalos.lockscreen.clock.ClockState
-import org.fundamentalos.ui.material.Material
+import org.fundamentalos.ui.component.RoundFace
+import org.fundamentalos.ui.icon.Glyph
 import org.fundamentalos.ui.material.drawMaterial
 
 /**
- * Shows where the fingerprint sensor is. On the way to the always-on display gaps open in the ring, and it
- * gets thinner and grey. It cannot move away from the sensor, so against burn-in the dashes wander along it.
+ * Shows where the fingerprint sensor is, in the middle of its area. On the way to the always-on display the button
+ * goes away and leaves its edge, in which gaps open while it gets thinner and grey. It cannot move away from the
+ * sensor, so against burn-in the dashes wander along it.
  */
 @Composable
-fun SensorRing(clock: ClockState, modifier: Modifier = Modifier) = Box(modifier) {
+fun SensorButton(clock: ClockState, modifier: Modifier = Modifier) = Box(modifier, Alignment.Center) {
     val ring: DrawScope.(Brush) -> Unit = remember(clock) {
         { brush ->
             val doze = clock.doze()
@@ -56,8 +57,9 @@ fun SensorRing(clock: ClockState, modifier: Modifier = Modifier) = Box(modifier)
             drawCircle(brush, radius, style = Stroke(line, cap = StrokeCap.Round, pathEffect = dashes))
         }
     }
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1 - clock.doze() }.drawMaterial(Material.Control, ring))
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = .6f * clock.doze() }.drawMaterial(draw = ring))
+    RoundFace(Glyph.Fingerprint, Modifier.requiredSize(SIZE).graphicsLayer { alpha = (1 - 2 * clock.doze()).coerceAtLeast(0f) }, symbol = 40.dp)
+    Box(Modifier.requiredSize(SIZE).graphicsLayer { alpha = .6f * clock.doze() }.drawMaterial(draw = ring))
 }
 
+private val SIZE = 72.dp
 private const val DASHES = 24

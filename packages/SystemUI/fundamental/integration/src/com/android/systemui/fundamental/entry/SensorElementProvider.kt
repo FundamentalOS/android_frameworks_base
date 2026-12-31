@@ -20,7 +20,6 @@ import android.content.Context
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.compose.ui.viewinterop.AndroidView
@@ -77,10 +75,10 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import org.fundamentalos.lockscreen.layout.LockscreenFrame
-import org.fundamentalos.lockscreen.part.SensorRing
+import org.fundamentalos.lockscreen.part.SensorButton
 
 /**
- * The ring around the fingerprint sensor. AOSP's icon is there as well, for touch, haptics and accessibility, but it
+ * The button on the fingerprint sensor. AOSP's icon is there as well, for touch, haptics and accessibility, but it
  * draws nothing. Whether the phone is locked is shown by the lock at the top.
  */
 @SysUISingleton
@@ -144,7 +142,7 @@ constructor(
             val shown by animateFloatAsState(if (usable) 1f else 0f)
             val explores by accessibility.isTouchExplorationEnabled.collectAsStateWithLifecycle(false)
             Box(Modifier.size(host.frame.sensor.width, host.frame.sensor.height)) {
-                SensorRing(host.model.clock, Modifier.fillMaxSize().padding(INSET).graphicsLayer { alpha = shown })
+                SensorButton(host.model.clock, Modifier.fillMaxSize().graphicsLayer { alpha = shown })
                 SystemIcon(Modifier.fillMaxSize())
                 if (explores) Guidance(Modifier.guidance(host.frame))
             }
@@ -206,7 +204,5 @@ constructor(
 
     private companion object {
         const val TAG = "FundamentalSensor"
-        /** The ring is a little smaller than the area that reacts. */
-        val INSET = 6.dp
     }
 }
