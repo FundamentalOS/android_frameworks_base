@@ -55,8 +55,15 @@ private val Height = 13.3.sp
 private val LineHeight = 2.sp
 private val LineGap = 1.9.sp
 
-// The start of the wedge is low and narrow, so after another icon the space looks wider than it is
+// The start of the wedge is low and narrow, so after another icon the space looks wider than it is.
+// With something in the corner on one of its sides it does not, or the wedge looks out of place.
 private val StartOverlap = 1.6.sp
+private val CrowdedStartOverlap = 0.8.sp
+
+// From the signal to the R of roaming, and how far the R reaches into the space after the icon. So
+// the R does not stick to the signal with all the space on its other side.
+internal val RoamingSpacing = 3.sp
+internal val RoamingEndOverlap = 1.sp
 
 private val WedgeCorner = 1.sp
 private const val InactiveAlpha = .3f
@@ -71,6 +78,8 @@ private val MarkGap = 0.9.sp
  *
  * @param isFirst true if nothing of the same icon stands before it, such as the network type. Then
  *   it reaches a little into the space before the icon.
+ * @param isCrowded true if the R of roaming follows, or if the icon before it has something in its
+ *   lower corner, such as the version of Wi-Fi. Then it reaches less into that space.
  */
 @Composable
 fun SignalShape(
@@ -78,13 +87,20 @@ fun SignalShape(
     secondary: SignalIconModel.CellularTypeIconModel?,
     color: Color,
     isFirst: Boolean,
+    isCrowded: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val dual = secondary != null
     val size = with(LocalDensity.current) { DpSize(Width.toDp(), Height.toDp()) }
     Spacer(
         modifier
-            .overlapStart(if (isFirst) StartOverlap else 0.sp)
+            .overlapStart(
+                when {
+                    !isFirst -> 0.sp
+                    isCrowded -> CrowdedStartOverlap
+                    else -> StartOverlap
+                }
+            )
             .size(size)
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithCache {
@@ -121,7 +137,16 @@ fun SignalShape(
 private fun Modifier.overlapStart(overlap: TextUnit) = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
     val px = overlap.roundToPx()
-    layout(placeable.width - px, placeable.height) { placeable.placeRelative(-px, 0) }
+    layout((placeable.width - px).coerceAtLeast(0), placeable.height) {
+        placeable.placeRelative(-px, 0)
+    }
+}
+
+internal fun Modifier.overlapEnd(overlap: TextUnit) = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout((placeable.width - overlap.roundToPx()).coerceAtLeast(0), placeable.height) {
+        placeable.placeRelative(0, 0)
+    }
 }
 
 /** Draws in the active colour up to where the level reaches, the rest in the inactive one. */

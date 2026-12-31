@@ -47,11 +47,18 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconMod
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.NetworkType
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconState
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.ActivityIndicators
+import com.android.systemui.statusbar.pipeline.shared.ui.composable.RoamingEndOverlap
+import com.android.systemui.statusbar.pipeline.shared.ui.composable.RoamingSpacing
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.SignalShape
+import com.android.systemui.statusbar.pipeline.shared.ui.composable.overlapEnd
 
 /** Composable for displaying a single mobile icon. */
 @Composable
-fun MobileIcon(state: MobileIconState, modifier: Modifier = Modifier) {
+fun MobileIcon(
+    state: MobileIconState,
+    modifier: Modifier = Modifier,
+    isAfterBadge: Boolean = false,
+) {
     val isVisible = state.isVisible
 
     if (!isVisible) return
@@ -71,7 +78,7 @@ fun MobileIcon(state: MobileIconState, modifier: Modifier = Modifier) {
     ) {
         when (iconModel) {
             is SignalIconModel.CellularTypeIconModel ->
-                MobileIcon(state = state, iconModel = iconModel)
+                MobileIcon(state = state, iconModel = iconModel, isAfterBadge = isAfterBadge)
             is SignalIconModel.Satellite -> {
                 Icon(iconModel.icon)
             }
@@ -80,7 +87,11 @@ fun MobileIcon(state: MobileIconState, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MobileIcon(state: MobileIconState, iconModel: SignalIconModel.CellularTypeIconModel) {
+private fun MobileIcon(
+    state: MobileIconState,
+    iconModel: SignalIconModel.CellularTypeIconModel,
+    isAfterBadge: Boolean,
+) {
     val networkTypeIcon = state.networkTypeIcon
     val roaming = state.roaming
     val activityInVisible = state.activityInVisible
@@ -137,16 +148,17 @@ private fun MobileIcon(state: MobileIconState, iconModel: SignalIconModel.Cellul
         secondary = null,
         color = contentColor,
         isFirst = networkTypeIcon == null && !activityContainerVisible,
+        isCrowded = roaming || isAfterBadge,
     )
 
     if (roaming) {
-        Spacer(Modifier.size(spacing))
+        Spacer(Modifier.size(with(LocalDensity.current) { RoamingSpacing.toDp() }))
 
         val height = with(LocalDensity.current) { MobileIconDimensions.RoamingIconHeightSp.toDp() }
         Image(
             painter = painterResource(R.drawable.stat_sys_roaming_updated),
             contentDescription = stringResource(R.string.data_connection_roaming),
-            modifier = Modifier.height(height),
+            modifier = Modifier.overlapEnd(RoamingEndOverlap).height(height),
             colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
             contentScale = ContentScale.FillHeight,
         )

@@ -118,6 +118,7 @@ class WifiViewModelTest : SysuiTestCase() {
 
             val icon = latest as WifiIcon.Visible
             assertThat(icon.res).isEqualTo(WifiIcons.WIFI_FULL_ICONS[3])
+            assertThat(icon.hasBadge).isFalse()
         }
 
     @Test
@@ -132,6 +133,7 @@ class WifiViewModelTest : SysuiTestCase() {
             wifiRepository.setWifiNetwork(WifiNetworkModel.Active.of(level = 3, wifiVersion = 7))
             assertThat((latest as WifiIcon.Visible).res)
                 .isEqualTo(WifiIcons.WIFI_VERSION_ICONS[7]!![3])
+            assertThat((latest as WifiIcon.Visible).hasBadge).isTrue()
 
             wifiRepository.setWifiNetwork(
                 WifiNetworkModel.Active.of(showExclamation = true, level = 3, wifiVersion = 7)

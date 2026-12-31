@@ -70,7 +70,7 @@ fun SystemStatusIcons(
                 spacing = dimensionResource(R.dimen.status_bar_composable_icon_spacing),
                 modifier = modifier.sysuiResTag("statusIcons").semantics { isTraversalGroup = true },
             ) {
-                visibleIcons.forEach { iconViewModel ->
+                visibleIcons.forEachIndexed { i, iconViewModel ->
                     item(key = iconViewModel.slotName) {
                         when (iconViewModel) {
                             is SystemStatusIconViewModel.Default ->
@@ -91,6 +91,10 @@ fun SystemStatusIcons(
                                         iconViewModel.stackedMobileIconViewModel,
                                     iconHeight =
                                         dimensionResource(iconViewModel.iconSpecs.heightRes),
+                                    isAfterBadge =
+                                        (visibleIcons.getOrNull(i - 1)
+                                                as? SystemStatusIconViewModel.Wifi)
+                                            ?.hasBadge == true,
                                 )
                         }
                     }

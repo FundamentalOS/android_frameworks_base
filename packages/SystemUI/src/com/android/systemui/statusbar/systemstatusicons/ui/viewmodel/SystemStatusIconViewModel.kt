@@ -53,6 +53,8 @@ sealed interface SystemStatusIconViewModel {
          * a hydrated value.
          */
         val icon: Icon?
+        /** True if something stands in the lower corner of [icon], such as the version. */
+        val hasBadge: Boolean
         /** True if we should always reserve space for the activity in/out indicators. */
         val isActivityContainerVisible: Boolean
         /** True if the activity in arrow should be visible. */

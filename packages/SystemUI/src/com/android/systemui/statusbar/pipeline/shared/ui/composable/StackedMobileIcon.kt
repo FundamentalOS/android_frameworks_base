@@ -52,7 +52,11 @@ import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobil
  * top
  */
 @Composable
-fun StackedMobileIcon(viewModel: StackedMobileIconViewModel, modifier: Modifier = Modifier) {
+fun StackedMobileIcon(
+    viewModel: StackedMobileIconViewModel,
+    modifier: Modifier = Modifier,
+    isAfterBadge: Boolean = false,
+) {
     val dualSim = viewModel.dualSim ?: return
 
     val contentColor = LocalContentColor.current
@@ -110,14 +114,22 @@ fun StackedMobileIcon(viewModel: StackedMobileIconViewModel, modifier: Modifier 
             secondary = dualSim.secondary,
             color = contentColor,
             isFirst = viewModel.networkTypeIcon == null && !viewModel.activityContainerVisible,
+            isCrowded = viewModel.roaming || isAfterBadge,
         )
 
         if (viewModel.roaming) {
             val height = with(LocalDensity.current) { RoamingIconHeightSp.toDp() }
+            // The row already has a part of the space
+            val paddingStart =
+                with(LocalDensity.current) { RoamingSpacing.toDp() - IconSpacingSp.toDp() }
             Image(
                 painter = painterResource(R.drawable.stat_sys_roaming_updated),
                 contentDescription = null, // set on the top level Row
-                modifier = Modifier.height(height).clearAndSetSemantics {},
+                modifier =
+                    Modifier.padding(start = paddingStart)
+                        .overlapEnd(RoamingEndOverlap)
+                        .height(height)
+                        .clearAndSetSemantics {},
                 colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
                 contentScale = ContentScale.FillHeight,
             )

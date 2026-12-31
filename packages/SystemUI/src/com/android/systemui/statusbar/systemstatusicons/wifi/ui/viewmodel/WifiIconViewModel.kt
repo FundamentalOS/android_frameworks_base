@@ -79,4 +79,7 @@ constructor(@Application private val context: Context, wifiViewModel: WifiViewMo
 
     override val icon: Icon?
         get() = (wifiIcon as? WifiIcon.Visible)?.icon
+
+    override val hasBadge: Boolean
+        get() = (wifiIcon as? WifiIcon.Visible)?.hasBadge == true
 }

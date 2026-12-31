@@ -34,13 +34,18 @@ import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconsSt
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.StackedMobileIconViewModel
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIcon
 
-/** Renders the mobile icons for the status bar. */
+/**
+ * Renders the mobile icons for the status bar.
+ *
+ * @param isAfterBadge true if the icon before them has something in its lower corner
+ */
 @Composable
 fun MobileIcons(
     state: MobileIconsState,
     stackedMobileIconViewModel: StackedMobileIconViewModel,
     modifier: Modifier = Modifier,
     iconHeight: Dp = dimensionResource(R.dimen.status_bar_composable_icon_height),
+    isAfterBadge: Boolean = false,
 ) {
 
     // TODO(414653733): The icon size should always be the same as the battery.
@@ -51,6 +56,7 @@ fun MobileIcons(
         StackedMobileIcon(
             viewModel = stackedMobileIconViewModel,
             modifier = modifier.heightIn(min = iconHeightDp),
+            isAfterBadge = isAfterBadge,
         )
     } else {
         val mobileSubViewModels = state.mobileSubViewModels
@@ -62,12 +68,13 @@ fun MobileIcons(
             verticalAlignment = Alignment.CenterVertically,
             modifier = modifier,
         ) {
-            mobileSubViewModels.forEach { mobileViewModel ->
+            mobileSubViewModels.forEachIndexed { i, mobileViewModel ->
                 val id = mobileViewModel.subscriptionId
                 key(id) {
                     MobileIcon(
                         state =
-                            rememberActivated("MobileIconState[$id]") { mobileViewModel.create() }
+                            rememberActivated("MobileIconState[$id]") { mobileViewModel.create() },
+                        isAfterBadge = isAfterBadge && i == 0,
                     )
                 }
             }
