@@ -57,6 +57,8 @@ class LockscreenFrame(
     val shortcut = 50.dp
     /** From the sides and from the bottom alike. */
     val shortcutInset = 32.dp
+    /** The outer widgets are above the corner buttons. */
+    val rowWidth = width - shortcutInset * 2
     val shortcutY = height - shortcutInset - shortcut / 2
 
     private val hasRow = config.widgets.isNotEmpty()

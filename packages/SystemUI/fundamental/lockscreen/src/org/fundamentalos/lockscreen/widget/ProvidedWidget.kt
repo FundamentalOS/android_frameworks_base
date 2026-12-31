@@ -21,6 +21,7 @@ import android.icu.text.MeasureFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -49,6 +51,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import java.time.ZoneId
@@ -80,9 +84,9 @@ import org.fundamentalos.widget.WidgetNode
 private const val PATIENCE = 1000L
 private const val FADE = 300
 
-/** Draws what the provider describes, in the material. If there is nothing that can be drawn, the widget keeps its place and says so. */
+/** Draws what the provider describes, in the material, towards [side]: see [alignment]. If there is nothing that can be drawn, the widget keeps its place and says so. */
 @Composable
-internal fun ProvidedWidget(w: Widget.Provided, content: WidgetContent?, clock: ClockState, modifier: Modifier = Modifier) {
+internal fun ProvidedWidget(w: Widget.Provided, content: WidgetContent?, clock: ClockState, side: Float, modifier: Modifier = Modifier) {
     val read = remember(content?.layout) { content?.let { WidgetLayout.fromJson(it.layout) }?.takeIf(::canDraw) }
     val root = read.takeIf { content != null && content.validUntil !in 1..clock.millis() }
     val context = LocalContext.current
@@ -98,12 +102,23 @@ internal fun ProvidedWidget(w: Widget.Provided, content: WidgetContent?, clock: 
     // What was there before goes at once and only the new part fades in: it may be gone because the phone was locked.
     val shown by animateFloatAsState(if (root != null) 1f else 0f, tween(FADE))
     val rest by animateFloatAsState(if (root == null && !waiting) 1f else 0f, tween(FADE))
+    val at = animateFloatAsState(side, spring(.8f, 500f))
+    val auto = remember { Auto { at.value } }
     val text = if (root != null) content!!.description else placeholder.description
     Box(modifier.material().clearAndSetSemantics { contentDescription = text },
-        if (w.columns > 1) Alignment.CenterStart else Alignment.Center) {
-        if (rest > 0) Box(Modifier.fade { rest }) { Node(placeholder.root, clock) }
-        if (root != null) Box(Modifier.fade { shown }) { Node(root, clock) }
+        if (w.columns > 1) auto else Alignment.Center) {
+        if (rest > 0) Box(Modifier.fade { rest }) { Node(placeholder.root, clock, auto) }
+        if (root != null) Box(Modifier.fade { shown }) { Node(root, clock, auto) }
     }
+}
+
+/** [side] goes from -1, the start, to 1, the end. It is only read during layout. */
+private class Auto(val side: () -> Float) : Alignment, Alignment.Horizontal {
+    override fun align(size: IntSize, space: IntSize, layoutDirection: LayoutDirection) =
+        BiasAlignment(side(), 0f).align(size, space, layoutDirection)
+
+    override fun align(size: Int, space: Int, layoutDirection: LayoutDirection) =
+        BiasAlignment.Horizontal(side()).align(size, space, layoutDirection)
 }
 
 /** Without a layer of its own, which would cut off what stands out. */
@@ -124,7 +139,7 @@ fun hiddenContent(context: Context, w: Widget.Provided, name: String, content: W
     val hint = context.getString(R.string.fundamental_widget_locked)
     return WidgetContent().apply {
         layout = WidgetLayout.toJson(
-            if (w.columns > 1) ColumnNode(listOf(TextNode(name, 15f, 600), TextNode(hint, 15f, 500, alpha = .6f)), gap = 7.4f)
+            if (w.columns > 1) ColumnNode(listOf(TextNode(name, 15f, 600), TextNode(hint, 15f, 500, alpha = .6f)), gap = 7.4f, align = WidgetAlign.Auto)
             else TextNode("--", 24f, 400))
         description = "$name, $hint"
         open = content.open
@@ -149,10 +164,10 @@ private fun canDraw(n: WidgetNode): Boolean = when (n) {
 private fun ClockState.millis() = minute().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
 @Composable
-private fun Node(n: WidgetNode, clock: ClockState, modifier: Modifier = Modifier) {
-    val m = modifier.then(if (n.alpha < 1) Modifier.fade { n.alpha } else Modifier).frame(n.frame)
-    val horizontal = { a: WidgetAlign -> when (a) { WidgetAlign.Start -> Alignment.Start; WidgetAlign.Center -> Alignment.CenterHorizontally; WidgetAlign.End -> Alignment.End } }
-    val vertical = { a: WidgetAlign -> when (a) { WidgetAlign.Start -> Alignment.Top; WidgetAlign.Center -> Alignment.CenterVertically; WidgetAlign.End -> Alignment.Bottom } }
+private fun Node(n: WidgetNode, clock: ClockState, auto: Alignment.Horizontal) {
+    val m = Modifier.then(if (n.alpha < 1) Modifier.fade { n.alpha } else Modifier).frame(n.frame)
+    val horizontal = { a: WidgetAlign -> when (a) { WidgetAlign.Start -> Alignment.Start; WidgetAlign.Center -> Alignment.CenterHorizontally; WidgetAlign.End -> Alignment.End; WidgetAlign.Auto -> auto } }
+    val vertical = { a: WidgetAlign -> when (a) { WidgetAlign.Start -> Alignment.Top; WidgetAlign.Center, WidgetAlign.Auto -> Alignment.CenterVertically; WidgetAlign.End -> Alignment.Bottom } }
     when (n) {
         is TextNode -> BasicText(n.until?.let { remaining(clock.millis(), it) } ?: n.text, m.capitals(n.size),
             textStyle(n.size, n.weight), maxLines = n.lines, overflow = TextOverflow.Ellipsis)
@@ -160,12 +175,12 @@ private fun Node(n: WidgetNode, clock: ClockState, modifier: Modifier = Modifier
         is RingNode -> Ring(n.value, m, n.stroke.dp)
         is BarNode -> Bar(n.value, if (n.frame.width == null) m.fillMaxWidth() else m)
         is RowNode -> Row(m, if (n.spread) Arrangement.SpaceBetween else Arrangement.spacedBy(n.gap.dp), vertical(n.align)) {
-            for (c in n.children) Node(c, clock)
+            for (c in n.children) Node(c, clock, auto)
         }
         is ColumnNode -> Column(m, if (n.spread) Arrangement.SpaceBetween else Arrangement.spacedBy(n.gap.dp), horizontal(n.align)) {
-            for (c in n.children) Node(c, clock)
+            for (c in n.children) Node(c, clock, auto)
         }
-        is StackNode -> Box(m, Alignment.Center) { for (c in n.children) Node(c, clock) }
+        is StackNode -> Box(m, Alignment.Center) { for (c in n.children) Node(c, clock, auto) }
     }
 }
 

@@ -37,10 +37,11 @@ import org.fundamentalos.lockscreen.config.Widget
 import org.fundamentalos.ui.material.material
 import org.fundamentalos.ui.material.surface
 
+/** [side]: see [alignment]. */
 @Composable
-fun WidgetView(w: Widget, state: LockscreenState) = when (w) {
+fun WidgetView(w: Widget, state: LockscreenState, side: Float = -1f) = when (w) {
     is Widget.App -> AppWidget(w.component)
-    is Widget.Provided -> ProvidedWidget(w, state.content(w.id), state.clock, Modifier.size(w.width, CELL))
+    is Widget.Provided -> ProvidedWidget(w, state.content(w.id), state.clock, side, Modifier.size(w.width, CELL))
 }
 
 /** The app's symbol on a disc. Only the disc while it is loaded, or if the app is gone. */
