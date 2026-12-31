@@ -50,6 +50,8 @@ class Clock internal constructor(val id: String, private val face: ClockFace, pr
     /** Only changes if the clock breaks. */
     val showsSeconds: Boolean get() = ask { showsSeconds() }
 
+    val showsDate: Boolean get() = ask { showsDate() }
+
     val hasHands: Boolean get() = ask { hasHands() }
 
     val hasSecondary: Boolean get() = ask { hasSecondary() }

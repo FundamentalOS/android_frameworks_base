@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.IntSize
 import com.android.internal.policy.SystemBarUtils
 import com.android.systemui.shared.customization.data.SensorLocation
 import kotlin.math.roundToInt
-import org.fundamentalos.lockscreen.clockHeights
+import org.fundamentalos.lockscreen.clockSpace
 import org.fundamentalos.lockscreen.layout.LockscreenFrame
 import org.fundamentalos.lockscreen.layout.drawIn
 
@@ -63,7 +63,7 @@ fun rememberLockscreenHost(model: FundamentalLockscreenViewModel): LockscreenHos
             with(density) { SystemBarUtils.getStatusBarHeight(context).toDp() }
         }
     val config = model.config
-    val clock = model.clockHeights()
+    val clock = model.clockSpace()
     val sensor = sensorBounds(model.sensor, window)
     val drawIn = Modifier.drawIn(model.clock)
     return remember(model, window, density, sensor, statusBar, config, clock, drawIn) {

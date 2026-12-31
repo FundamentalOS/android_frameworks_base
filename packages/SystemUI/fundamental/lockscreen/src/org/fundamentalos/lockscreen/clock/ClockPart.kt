@@ -30,21 +30,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import java.util.Locale
 import org.fundamentalos.clock.ClockFrame
 import org.fundamentalos.clock.ClockSettings
 import org.fundamentalos.lockscreen.LockscreenState
 import org.fundamentalos.lockscreen.layout.LockscreenFrame
+import org.fundamentalos.lockscreen.part.dateText
+import org.fundamentalos.lockscreen.part.lunarDate
 import org.fundamentalos.ui.material.Material
 import org.fundamentalos.ui.material.material
 
 /** [clock] fills the space it is given. */
 @Composable
-fun ClockView(clock: Clock, state: ClockState, settings: ClockSettings, modifier: Modifier = Modifier) {
+fun ClockView(clock: Clock, state: ClockState, settings: ClockSettings, isLunar: Boolean, modifier: Modifier = Modifier) {
     fun DrawScope.frame(): ClockFrame {
         // Whatever is read here draws it again, so not more than it needs.
         val time = if (clock.showsSeconds) state.time() else state.minute()
-        return ClockFrame(size.width, size.height, density, time, state.is24Hour, state.doze(), settings)
+        val lunar = if (isLunar && clock.showsDate) lunarDate(time.toLocalDate(), Locale.getDefault()) else null
+        return ClockFrame(size.width, size.height, density, time, state.is24Hour, state.doze(),
+            listOfNotNull(lunar?.month, lunar?.day), settings)
     }
     Box(modifier) {
         Canvas(Modifier.fillMaxSize().material()) { drawIntoCanvas { clock.draw(it.nativeCanvas, frame()) } }
@@ -58,6 +65,9 @@ fun ClockView(clock: Clock, state: ClockState, settings: ClockSettings, modifier
 }
 
 @Composable
-fun BoxScope.ClockPart(f: LockscreenFrame, state: LockscreenState, height: Dp = f.clockHeight) =
-    ClockView(state.clocks.byId(state.config.clock), state.clock, state.config.clockSettings,
-        Modifier.align(Alignment.TopCenter).offset(y = f.clockTop).padding(horizontal = f.side).fillMaxWidth().height(height))
+fun BoxScope.ClockPart(f: LockscreenFrame, state: LockscreenState) {
+    val date = if (f.hasDate) null else dateText(state) // for TalkBack
+    ClockView(state.clocks.byId(state.config.clock), state.clock, state.config.clockSettings, state.config.lunar,
+        Modifier.align(Alignment.TopCenter).offset(y = f.clockTop).padding(horizontal = f.side).fillMaxWidth().height(f.clockHeight)
+            .semantics { if (date != null) contentDescription = date })
+}

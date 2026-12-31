@@ -22,8 +22,13 @@ import java.util.Locale
 
 private val REGIONS = setOf("CN", "HK", "MO", "TW", "")
 
-/** Year, month and day of the lunar calendar for Chinese as used in Greater China, else null. */
-fun lunarDate(date: LocalDate, locale: Locale): String? {
+/** As they are written. */
+data class LunarDate(val year: String, val month: String, val day: String) {
+    override fun toString() = year + month + day
+}
+
+/** For Chinese as used in Greater China, else null. */
+fun lunarDate(date: LocalDate, locale: Locale): LunarDate? {
     if (locale.language !in setOf("zh", "yue") || locale.country !in REGIONS) return null
     val traditional = locale.script == "Hant" || locale.script != "Hans" && locale.country in setOf("HK", "MO", "TW")
 
@@ -59,7 +64,7 @@ fun lunarDate(date: LocalDate, locale: Locale): String? {
         else -> "三"
     }
     val cycle = "甲乙丙丁戊己庚辛壬癸"[(year - 4) % 10].toString() + "子丑寅卯辰巳午未申酉戌亥"[(year - 4) % 12] + "年"
-    return cycle + (if (!leap) "" else if (traditional) "閏" else "闰") + name + "月" + tens + "十一二三四五六七八九"[day % 10]
+    return LunarDate(cycle, (if (!leap) "" else if (traditional) "閏" else "闰") + name + "月", tens + "十一二三四五六七八九"[day % 10])
 }
 
 private const val FIRST_YEAR = 2020

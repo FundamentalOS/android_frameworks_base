@@ -17,6 +17,7 @@
 package org.fundamentalos.clock;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /** What a clock is to show at this moment. */
 public final class ClockFrame {
@@ -32,16 +33,20 @@ public final class ClockFrame {
     /** From 0, lit, to 1, the always-on display, where few pixels should be bright and only the minute changes. */
     public final float doze;
 
+    /** The month and the day of the lunar calendar as they are written, or nothing if the user does not want them. */
+    public final List<String> lunarDate;
+
     public final ClockSettings settings;
 
     public ClockFrame(float width, float height, float density, LocalDateTime time, boolean is24Hour, float doze,
-            ClockSettings settings) {
+            List<String> lunarDate, ClockSettings settings) {
         this.width = width;
         this.height = height;
         this.density = density;
         this.time = time;
         this.is24Hour = is24Hour;
         this.doze = doze;
+        this.lunarDate = List.copyOf(lunarDate);
         this.settings = settings;
     }
 }

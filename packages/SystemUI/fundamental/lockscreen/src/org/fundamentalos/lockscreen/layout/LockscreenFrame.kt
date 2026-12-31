@@ -29,23 +29,29 @@ import org.fundamentalos.lockscreen.config.WidgetPlace
 /** Text size of the date. */
 internal const val DATE = 22f
 
-/**
- * Where everything goes, in dp. The lock screen, the editor and every preview use this one. [clock] is how high the clock
- * may be.
- */
+/** How high the clock may be, and whether it goes where the date is otherwise, because it shows that itself. */
+data class ClockSpace(val heights: ClosedRange<Dp>, val showsDate: Boolean)
+
+/** Where everything goes, in dp. The lock screen, the editor and every preview use this one. */
 class LockscreenFrame(
     val width: Dp, val height: Dp, val sensor: DpRect, statusBar: Dp, config: LockscreenConfig,
-    private val clock: ClosedRange<Dp>,
+    space: ClockSpace,
     /** Keeps the widgets up, also below a stretched clock: the panel needs the bottom. */
     private val rowUp: Boolean = false,
 ) {
+    private val clock = space.heights
+    val hasDate = !space.showsDate
     val side = 16.dp
-    val clockTop = height * .172f
-    /** The lock is a little closer to the date than to the status bar's text. */
+    /** Of a clock below the date. */
+    private val usualTop = height * .172f
+    val clockTop = if (hasDate) usualTop else height * .131f
+    /** The lock is a little closer to what is below it than to the status bar's text. */
     private val statusBottom = statusBar / 2 + 5.5.dp
-    private val dateTop = clockTop - 23.dp - DATE.dp * .96f
-    val lockY = (statusBottom + dateTop) / 2 + 6.dp
+    private val dateTop = usualTop - 23.dp - DATE.dp * .96f
+    val lockY = (statusBottom + if (hasDate) dateTop else clockTop) / 2 + 6.dp
     val dateBaseline = dateTop + DATE.dp * .86f
+    /** Without the date, messages are for a moment in place of the lock. */
+    val messageBaseline = lockY + DATE.dp * .36f
     val rowHeight = 72.dp
     val gap = 16.dp
     val shortcut = 50.dp

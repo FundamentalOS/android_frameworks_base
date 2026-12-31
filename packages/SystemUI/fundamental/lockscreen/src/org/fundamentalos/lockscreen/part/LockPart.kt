@@ -55,7 +55,9 @@ fun BoxScope.LockPart(f: LockscreenFrame, state: LockscreenState, visible: Boole
         LockState.Locked, LockState.Failed -> R.string.fundamental_locked
     })
     val action = stringResource(if (state.lock == LockState.Unlocked) R.string.fundamental_enter else R.string.fundamental_unlock)
-    AnimatedVisibility(visible, Modifier.align(Alignment.TopCenter).at(f.lockY, 48.dp), fadeIn(), fadeOut()) {
+    // Without a date, messages are in this place.
+    val isFree = f.hasDate || state.ticker?.message == null
+    AnimatedVisibility(visible && isFree, Modifier.align(Alignment.TopCenter).at(f.lockY, 48.dp), fadeIn(), fadeOut()) {
         Box(Modifier.size(48.dp).tap { tap() }.semantics {
             contentDescription = label
             role = Role.Button

@@ -17,6 +17,10 @@
 package org.fundamentalos.lockscreen.part
 
 import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -33,6 +37,16 @@ import org.fundamentalos.ui.component.TickerLine
 /** The date, with the lunar calendar where the user wants it. For a moment it also shows messages. */
 @Composable
 fun BoxScope.DatePart(f: LockscreenFrame, state: LockscreenState) {
+    val place = Modifier.align(Alignment.TopCenter).padding(horizontal = f.side)
+    // It is gone before the outline of the next clock gets there.
+    AnimatedVisibility(f.hasDate, place, fadeIn(tween(220, 60)), fadeOut(tween(100))) {
+        TickerLine(state.ticker, dateText(state), f.dateBaseline, DATE, Modifier)
+    }
+    if (!f.hasDate) TickerLine(state.ticker, "", f.messageBaseline, DATE, place)
+}
+
+@Composable
+internal fun dateText(state: LockscreenState): String {
     val locale = Locale.getDefault()
     val today = state.clock.minute().toLocalDate()
     val (solar, lunar) = remember(locale, today) {
@@ -40,6 +54,5 @@ fun BoxScope.DatePart(f: LockscreenFrame, state: LockscreenState) {
             today.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale))
         format("MMMMdEEEE") to lunarDate(today, locale)?.let { format("MMMMdEEE") + " · " + it }
     }
-    TickerLine(state.ticker, lunar?.takeIf { state.config.lunar } ?: solar, f.dateBaseline, DATE,
-        Modifier.align(Alignment.TopCenter).padding(horizontal = f.side))
+    return lunar?.takeIf { state.config.lunar } ?: solar
 }

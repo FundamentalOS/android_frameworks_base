@@ -74,6 +74,11 @@ public abstract class ClockFace {
         return false;
     }
 
+    /** The lock screen leaves out its own date then, and the clock takes its place. */
+    public boolean showsDate() {
+        return false;
+    }
+
     /** Draws in white; the lock screen turns that into the material or the colour the user has chosen. */
     public abstract void draw(Canvas canvas, ClockFrame frame);
 

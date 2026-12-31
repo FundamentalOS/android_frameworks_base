@@ -22,6 +22,7 @@ import androidx.compose.runtime.Stable
 import org.fundamentalos.lockscreen.clock.ClockState
 import org.fundamentalos.lockscreen.clock.ClockStore
 import org.fundamentalos.lockscreen.config.LockscreenConfig
+import org.fundamentalos.lockscreen.layout.ClockSpace
 import org.fundamentalos.lockscreen.part.LockState
 import org.fundamentalos.ui.component.Ticker
 import org.fundamentalos.ui.icon.Glyph
@@ -56,4 +57,4 @@ data class CornerButton(
 )
 
 /** For the LockscreenFrame. */
-fun LockscreenState.clockHeights() = clocks.byId(config.clock).heights(config.clockSettings)
+fun LockscreenState.clockSpace() = clocks.byId(config.clock).let { ClockSpace(it.heights(config.clockSettings), it.showsDate) }
