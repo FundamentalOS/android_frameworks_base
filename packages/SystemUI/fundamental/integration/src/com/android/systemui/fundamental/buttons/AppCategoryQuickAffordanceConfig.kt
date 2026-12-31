@@ -21,9 +21,12 @@ import android.content.Intent
 import android.content.pm.PackageManager.MATCH_DIRECT_BOOT_AWARE
 import android.content.pm.PackageManager.MATCH_DIRECT_BOOT_UNAWARE
 import android.content.pm.PackageManager.ResolveInfoFlags
+import android.os.UserHandle
 import com.android.systemui.animation.Expandable
+import com.android.systemui.common.domain.interactor.PackageChangeInteractor
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.common.shared.model.PackageChangeModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.keyguard.data.quickaffordance.KeyguardQuickAffordanceConfig
@@ -39,7 +42,10 @@ import dagger.multibindings.IntoSet
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import org.fundamentalos.lockscreen.R as LockscreenR
 import org.fundamentalos.lockscreen.part.AFFORDANCE_CALCULATOR
@@ -53,6 +59,7 @@ abstract class AppCategoryQuickAffordanceConfig(
     final override val pickerIconResourceId: Int,
     private val context: Context,
     private val userTracker: UserTracker,
+    private val packages: PackageChangeInteractor,
     private val backgroundDispatcher: CoroutineDispatcher,
 ) : KeyguardQuickAffordanceConfig {
     private val intent: Intent
@@ -62,15 +69,21 @@ abstract class AppCategoryQuickAffordanceConfig(
 
     override fun pickerName(): String = context.getString(name)
 
-    override val lockScreenState: Flow<LockScreenState> = flow {
-        emit(
-            if (hasApp())
-                LockScreenState.Visible(
-                    Icon.Resource(pickerIconResourceId, ContentDescription.Resource(name))
-                )
-            else LockScreenState.Hidden
-        )
-    }
+    override val lockScreenState: Flow<LockScreenState> =
+        packages
+            .packageChanged(UserHandle.CURRENT)
+            .filter { it !is PackageChangeModel.UpdateStarted }
+            .map {}
+            .onStart { emit(Unit) }
+            .map { hasApp() }
+            .distinctUntilChanged()
+            .map {
+                if (it)
+                    LockScreenState.Visible(
+                        Icon.Resource(pickerIconResourceId, ContentDescription.Resource(name))
+                    )
+                else LockScreenState.Hidden
+            }
 
     override suspend fun getPickerScreenState(): PickerScreenState =
         if (hasApp()) super.getPickerScreenState() else PickerScreenState.UnavailableOnDevice
@@ -94,6 +107,7 @@ class CalculatorQuickAffordanceConfig
 constructor(
     @ShadeDisplayAware context: Context,
     userTracker: UserTracker,
+    packages: PackageChangeInteractor,
     @Background backgroundDispatcher: CoroutineDispatcher,
 ) :
     AppCategoryQuickAffordanceConfig(
@@ -103,6 +117,7 @@ constructor(
         LockscreenR.drawable.ic_fundamental_calculator,
         context,
         userTracker,
+        packages,
         backgroundDispatcher,
     )
 
@@ -112,6 +127,7 @@ class CalendarQuickAffordanceConfig
 constructor(
     @ShadeDisplayAware context: Context,
     userTracker: UserTracker,
+    packages: PackageChangeInteractor,
     @Background backgroundDispatcher: CoroutineDispatcher,
 ) :
     AppCategoryQuickAffordanceConfig(
@@ -121,6 +137,7 @@ constructor(
         LockscreenR.drawable.ic_fundamental_calendar,
         context,
         userTracker,
+        packages,
         backgroundDispatcher,
     )
 
