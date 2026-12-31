@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -345,11 +346,41 @@ public class TransitionUtil {
     }
 
     /**
+     * Whether the position of the surface of {@code change} can be left as it is when the surface
+     * is moved into its transition root: it is a task that closes, but not the home task, and the
+     * position that would be set for it is (0,0).
+     */
+    public static boolean canKeepTaskPosition(@NonNull TransitionInfo.Change change,
+            @NonNull TransitionInfo info) {
+        final ActivityManager.RunningTaskInfo task = change.getTaskInfo();
+        if (task == null || task.getActivityType() == ACTIVITY_TYPE_HOME
+                || !isClosingType(change.getMode())) {
+            return false;
+        }
+        final TransitionInfo.Root root = TransitionUtil.getRootFor(change, info);
+        return change.getStartAbsBounds().left == root.getOffset().x
+                && change.getStartAbsBounds().top == root.getOffset().y;
+    }
+
+    /**
      * Reparents a transition participant into its transition root, and orders it based on: the
      * global transit type, their transit mode, and their destination z-order.
      */
     public static void setUpSurface(@NonNull TransitionInfo.Change change,
             @NonNull TransitionInfo info, int order, @NonNull SurfaceControl.Transaction t) {
+        setUpSurface(change, info, order, t, false /* keepClosingTaskPosition */);
+    }
+
+    /**
+     * Same as {@link #setUpSurface(TransitionInfo.Change, TransitionInfo, int,
+     * SurfaceControl.Transaction)}, but with {@code keepClosingTaskPosition} the position of a
+     * task that closes is not set, if it would be set to (0,0). The caller has put something on
+     * that position that has to stay, see {@link #canKeepTaskPosition}. The surface is reparented
+     * and ordered as always.
+     */
+    public static void setUpSurface(@NonNull TransitionInfo.Change change,
+            @NonNull TransitionInfo info, int order, @NonNull SurfaceControl.Transaction t,
+            boolean keepClosingTaskPosition) {
         final SurfaceControl leash = change.getLeash();
 
         if (skipReparenting(change, info)) {
@@ -361,9 +392,11 @@ public class TransitionUtil {
         final TransitionInfo.Root root = TransitionUtil.getRootFor(change, info);
         if (!hasParent) {
             t.reparent(leash, root.getLeash());
-            t.setPosition(leash,
-                    change.getStartAbsBounds().left - root.getOffset().x,
-                    change.getStartAbsBounds().top - root.getOffset().y);
+            if (!(keepClosingTaskPosition && canKeepTaskPosition(change, info))) {
+                t.setPosition(leash,
+                        change.getStartAbsBounds().left - root.getOffset().x,
+                        change.getStartAbsBounds().top - root.getOffset().y);
+            }
         }
         final int layer =
                 calculateAnimLayer(change, order, info.getChanges().size(), info.getType());
@@ -476,9 +509,25 @@ public class TransitionUtil {
         }
     }
 
-    @SuppressLint("NewApi")
     public static SurfaceControl createLeash(TransitionInfo info, TransitionInfo.Change change,
             int order, SurfaceControl.Transaction t) {
+        return createLeash(info, change, order, t, false /* keepInnerPosition */);
+    }
+
+    /**
+     * Same as {@link #createLeash(TransitionInfo, TransitionInfo.Change, int,
+     * SurfaceControl.Transaction)}, but optionally keeps the position of the inner (task) leash.
+     *
+     * When {@code keepInnerPosition} is set, and {@code change} is a task that closes, not home, and
+     * the outer leash ends up at (0,0) in its root, the inner leash position is left as the caller
+     * set it instead of being reset to (0,0). {@link #setUpSurface} does the same. This
+     * lets a caller that has parked a scaled window on the task leash hand it over to the
+     * animation without the window jumping for the frames in between. The matrix and the crop of
+     * the inner leash are never touched here. In all other cases the position is reset as usual.
+     */
+    @SuppressLint("NewApi")
+    public static SurfaceControl createLeash(TransitionInfo info, TransitionInfo.Change change,
+            int order, SurfaceControl.Transaction t, boolean keepInnerPosition) {
         // TODO: once we can properly sync transactions across process, then get rid of this leash.
         if (change.getParent() != null && (change.getFlags() & FLAG_IS_WALLPAPER) != 0) {
             // Special case for wallpaper atm. Normally these are left alone; but, a quirk of
@@ -498,7 +547,7 @@ public class TransitionUtil {
         t.reparent(change.getLeash(), leashSurface);
 
         t.setAlpha(change.getLeash(), 1.0f);
-        if (!isDividerBar(change)) {
+        if (!isDividerBar(change) && !(keepInnerPosition && canKeepTaskPosition(change, info))) {
             // For divider, don't modify its inner leash position when creating the outer leash
             // for the transition. In case the position being wrong after the transition finished.
             t.setPosition(change.getLeash(), 0, 0);
@@ -523,7 +572,20 @@ public class TransitionUtil {
     public static RemoteAnimationTarget newTarget(TransitionInfo.Change change, int order,
             boolean forceTranslucent, TransitionInfo info, SurfaceControl.Transaction t,
             @Nullable ArrayMap<SurfaceControl, SurfaceControl> leashMap) {
-        final SurfaceControl leash = createLeash(info, change, order, t);
+        return newTarget(change, order, forceTranslucent, info, t, leashMap,
+                false /* keepInnerPosition */);
+    }
+
+    /**
+     * Creates a new RemoteAnimationTarget from the provided change info, optionally keeping the
+     * position of the inner leash, see {@link #createLeash(TransitionInfo, TransitionInfo.Change,
+     * int, SurfaceControl.Transaction, boolean)}.
+     */
+    public static RemoteAnimationTarget newTarget(TransitionInfo.Change change, int order,
+            boolean forceTranslucent, TransitionInfo info, SurfaceControl.Transaction t,
+            @Nullable ArrayMap<SurfaceControl, SurfaceControl> leashMap,
+            boolean keepInnerPosition) {
+        final SurfaceControl leash = createLeash(info, change, order, t, keepInnerPosition);
         if (leashMap != null) {
             leashMap.put(change.getLeash(), leash);
         }

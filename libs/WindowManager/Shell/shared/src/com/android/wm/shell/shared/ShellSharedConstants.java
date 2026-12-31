@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,6 +23,15 @@ package com.android.wm.shell.shared;
 public class ShellSharedConstants {
     public static final String KEY_EXTRA_SHELL_CAN_HAND_OFF_ANIMATION =
             "extra_shell_can_hand_off_animation";
+
+    /**
+     * Key in the options Bundle of a recents transition request. Set by the launcher when it has
+     * parked the window of an app launch animation that was interrupted on the task leash and
+     * wants the recents transition to leave the position of that leash alone, so the window can be
+     * continued by the gesture from where it is.
+     */
+    public static final String KEY_EXTRA_FUNDAMENTAL_KEEP_TASK_TRANSFORM =
+            "extra_fundamental_keep_task_transform";
 
     /**
      * Defines the max screen width or height in dp for a device to be considered a small tablet.

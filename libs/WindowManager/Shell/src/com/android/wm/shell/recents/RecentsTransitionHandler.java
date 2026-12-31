@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -89,6 +90,7 @@ import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.shared.R;
+import com.android.wm.shell.shared.ShellSharedConstants;
 import com.android.wm.shell.shared.TransitionUtil;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
 import com.android.wm.shell.shared.pip.PipFlags;
@@ -280,9 +282,23 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
         ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
                 "RecentsTransitionHandler.startRealRecentsTransition(): displayId=%d", displayId);
 
+        // Our own key is read here and does not go on to the activity options. The Bundle of the
+        // caller is not changed, a copy without the key is sent.
+        final boolean keepTaskTransform = options != null && options.getBoolean(
+                ShellSharedConstants.KEY_EXTRA_FUNDAMENTAL_KEEP_TASK_TRANSFORM,
+                /* defaultValue= */ false);
+        final Bundle sentOptions;
+        if (options != null && options.containsKey(
+                ShellSharedConstants.KEY_EXTRA_FUNDAMENTAL_KEEP_TASK_TRANSFORM)) {
+            sentOptions = new Bundle(options);
+            sentOptions.remove(ShellSharedConstants.KEY_EXTRA_FUNDAMENTAL_KEEP_TASK_TRANSFORM);
+        } else {
+            sentOptions = options;
+        }
+
         final WindowContainerTransaction wct = requestWct != null
                 ? requestWct : new WindowContainerTransaction();
-        wct.sendPendingIntent(intent, fillIn, options);
+        wct.sendPendingIntent(intent, fillIn, sentOptions);
         wct.setAnimationDelegate(appThread.asBinder());
 
         // Find the mixed handler which should handle this request (if we are in a state where a
@@ -305,6 +321,7 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
 
         final RecentsController controller = new RecentsController(listener, displayId,
                 mDesktopState);
+        controller.setKeepTaskTransform(keepTaskTransform);
         if (transition != null) {
             controller.setTransition(transition);
             mControllers.add(controller);
@@ -362,6 +379,12 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
             }
         }
         return null;
+    }
+
+    @Override
+    public boolean shouldKeepTaskPosition(@NonNull IBinder transition) {
+        final RecentsController controller = findController(transition);
+        return controller != null && controller.mKeepTaskTransform;
     }
 
     @Override
@@ -572,6 +595,17 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 Slog.e(TAG, "RecentsController: failed to link to death", e);
                 mListener = null;
             }
+        }
+
+        /**
+         * Whether the launcher asked us to keep the position of the task leashes when wrapping
+         * them in the transition leashes, see
+         * {@link ShellSharedConstants#KEY_EXTRA_FUNDAMENTAL_KEEP_TASK_TRANSFORM}.
+         */
+        private boolean mKeepTaskTransform = false;
+
+        void setKeepTaskTransform(boolean keep) {
+            mKeepTaskTransform = keep;
         }
 
         /**
@@ -985,7 +1019,8 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 } else if (leafTaskFilter.test(change)) {
                     // start by putting everything into the "below" layer space.
                     final RemoteAnimationTarget target = TransitionUtil.newTarget(change,
-                            belowLayers - i, info, t, mLeashMap);
+                            belowLayers - i, false /* forceTranslucent */, info, t, mLeashMap,
+                            mKeepTaskTransform);
                     addCornerRadiusToRemoteAnimationTarget(target, taskInfo);
                     apps.add(target);
                     if (TransitionUtil.isClosingType(change.getMode())) {

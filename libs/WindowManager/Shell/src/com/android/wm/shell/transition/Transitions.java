@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2021 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -834,13 +835,22 @@ public class Transitions implements RemoteCallable<Transitions>,
      */
     static void setupAnimHierarchy(@NonNull TransitionInfo info,
             @NonNull SurfaceControl.Transaction t) {
+        setupAnimHierarchy(info, t, false /* keepClosingTaskPosition */);
+    }
+
+    /**
+     * Same as {@link #setupAnimHierarchy(TransitionInfo, SurfaceControl.Transaction)}, but a task
+     * that closes keeps its position if that is (0,0), see {@link TransitionUtil#setUpSurface}.
+     */
+    static void setupAnimHierarchy(@NonNull TransitionInfo info,
+            @NonNull SurfaceControl.Transaction t, boolean keepClosingTaskPosition) {
         for (int i = 0; i < info.getRootCount(); ++i) {
             t.show(info.getRoot(i).getLeash());
         }
 
         // changes should be ordered top-to-bottom in z
         for (int i = info.getChanges().size() - 1; i >= 0; --i) {
-            setUpSurface(info.getChanges().get(i), info, i, t);
+            setUpSurface(info.getChanges().get(i), info, i, t, keepClosingTaskPosition);
         }
     }
 
@@ -1260,7 +1270,8 @@ public class Transitions implements RemoteCallable<Transitions>,
         mObserverNotifier.onTransitionStarting(token);
 
         if (!com.android.window.flags.Flags.transitMixpatcherBase()) {
-            setupAnimHierarchy(active.mInfo, active.mStartT);
+            setupAnimHierarchy(active.mInfo, active.mStartT, active.mHandler != null
+                    && active.mHandler.shouldKeepTaskPosition(token));
         }
 
         if (com.android.window.flags.Flags.transitionTimeoutForNonTransient()
@@ -2242,6 +2253,16 @@ public class Transitions implements RemoteCallable<Transitions>,
                 @NonNull IBinder mergeTarget, @NonNull TransitionFinishCallback finishCallback) {
             // Call the legacy implementation by default
             mergeAnimation(transition, info, startTransaction, mergeTarget, finishCallback);
+        }
+
+        /**
+         * Whether the position of the surface of a task that closes in {@code transition} should
+         * be left as it is, when the surfaces are moved into the transition root before this
+         * handler is called. Only a position of (0,0) is kept. It is for a handler that is given
+         * a surface which something put in place before the transition, and that moves it itself.
+         */
+        default boolean shouldKeepTaskPosition(@NonNull IBinder transition) {
+            return false;
         }
 
         /**
