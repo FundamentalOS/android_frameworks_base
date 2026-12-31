@@ -23,14 +23,17 @@ import android.icu.util.MeasureUnit
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
@@ -66,11 +71,13 @@ import org.fundamentalos.ui.component.Ring
 import org.fundamentalos.ui.foundation.capitals
 import org.fundamentalos.ui.foundation.textStyle
 import org.fundamentalos.ui.icon.LineIcon
+import org.fundamentalos.ui.material.Material
 import org.fundamentalos.ui.material.material
 import org.fundamentalos.widget.BarNode
 import org.fundamentalos.widget.ColumnNode
 import org.fundamentalos.widget.Frame
 import org.fundamentalos.widget.IconNode
+import org.fundamentalos.widget.LineNode
 import org.fundamentalos.widget.RingNode
 import org.fundamentalos.widget.RowNode
 import org.fundamentalos.widget.StackNode
@@ -105,11 +112,24 @@ internal fun ProvidedWidget(w: Widget.Provided, content: WidgetContent?, clock: 
     val at = animateFloatAsState(side, spring(.8f, 500f))
     val auto = remember { Auto { at.value } }
     val text = if (root != null) content!!.description else placeholder.description
-    Box(modifier.material().clearAndSetSemantics { contentDescription = text },
-        if (w.columns > 1) auto else Alignment.Center) {
-        if (rest > 0) Box(Modifier.fade { rest }) { Node(placeholder.root, clock, auto) }
-        if (root != null) Box(Modifier.fade { shown }) { Node(root, clock, auto) }
+    val hasSecondary = remember(root, placeholder) { placeholder.root.hasSecondary() || root?.hasSecondary() == true }
+    Box(modifier.clearAndSetSemantics { contentDescription = text }) {
+        // Each material is one layer. Both have all of the widget in them, so that everything is in the same place.
+        for (secondary in if (hasSecondary) listOf(false, true) else listOf(false)) {
+            Box(Modifier.fillMaxSize().material(if (secondary) Material.Secondary else Material.Primary),
+                if (w.columns > 1) auto else Alignment.Center) {
+                if (rest > 0) Box(Modifier.fade { rest }) { Node(placeholder.root, clock, auto, secondary) }
+                if (root != null) Box(Modifier.fade { shown }) { Node(root, clock, auto, secondary) }
+            }
+        }
     }
+}
+
+private fun WidgetNode.hasSecondary(): Boolean = when (this) {
+    is RowNode -> children.any { it.hasSecondary() }
+    is ColumnNode -> children.any { it.hasSecondary() }
+    is StackNode -> children.any { it.hasSecondary() }
+    else -> secondary
 }
 
 /** [side] goes from -1, the start, to 1, the end. It is only read during layout. */
@@ -139,7 +159,7 @@ fun hiddenContent(context: Context, w: Widget.Provided, name: String, content: W
     val hint = context.getString(R.string.fundamental_widget_locked)
     return WidgetContent().apply {
         layout = WidgetLayout.toJson(
-            if (w.columns > 1) ColumnNode(listOf(TextNode(name, 15f, 600), TextNode(hint, 15f, 500, alpha = .6f)), gap = 7.4f, align = WidgetAlign.Auto)
+            if (w.columns > 1) ColumnNode(listOf(TextNode(name, 15f, 600), TextNode(hint, 15f, 500, secondary = true)), gap = 7.4f, align = WidgetAlign.Auto)
             else TextNode("--", 24f, 400))
         description = "$name, $hint"
         open = content.open
@@ -158,29 +178,33 @@ private fun canDraw(n: WidgetNode): Boolean = when (n) {
     is RowNode -> n.children.all(::canDraw)
     is ColumnNode -> n.children.all(::canDraw)
     is StackNode -> n.children.all(::canDraw)
-    is TextNode, is RingNode, is BarNode -> true
+    is TextNode, is LineNode, is RingNode, is BarNode -> true
 }
 
 private fun ClockState.millis() = minute().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
+/** Only draws what is [secondary], or only what is not. The rest keeps its place. */
 @Composable
-private fun Node(n: WidgetNode, clock: ClockState, auto: Alignment.Horizontal) {
-    val m = Modifier.then(if (n.alpha < 1) Modifier.fade { n.alpha } else Modifier).frame(n.frame)
+private fun Node(n: WidgetNode, clock: ClockState, auto: Alignment.Horizontal, secondary: Boolean) {
+    val isGroup = n is RowNode || n is ColumnNode || n is StackNode
+    val m = Modifier.then(if (n.alpha < 1) Modifier.fade { n.alpha } else Modifier)
+        .then(if (isGroup || n.secondary == secondary) Modifier else Modifier.drawWithContent {}).frame(n.frame)
     val horizontal = { a: WidgetAlign -> when (a) { WidgetAlign.Start -> Alignment.Start; WidgetAlign.Center -> Alignment.CenterHorizontally; WidgetAlign.End -> Alignment.End; WidgetAlign.Auto -> auto } }
     val vertical = { a: WidgetAlign -> when (a) { WidgetAlign.Start -> Alignment.Top; WidgetAlign.Center, WidgetAlign.Auto -> Alignment.CenterVertically; WidgetAlign.End -> Alignment.Bottom } }
     when (n) {
         is TextNode -> BasicText(n.until?.let { remaining(clock.millis(), it) } ?: n.text, m.capitals(n.size),
             textStyle(n.size, n.weight), maxLines = n.lines, overflow = TextOverflow.Ellipsis)
         is IconNode -> LineIcon(n.paths, m.exactly(n.size), stroke = n.stroke)
-        is RingNode -> Ring(n.value, m, n.stroke.dp)
+        is LineNode -> Box(m.fillMaxSize().background(Color.White, CircleShape))
+        is RingNode -> Ring(n.value, m, n.stroke.dp, n.gap)
         is BarNode -> Bar(n.value, if (n.frame.width == null) m.fillMaxWidth() else m)
         is RowNode -> Row(m, if (n.spread) Arrangement.SpaceBetween else Arrangement.spacedBy(n.gap.dp), vertical(n.align)) {
-            for (c in n.children) Node(c, clock, auto)
+            for (c in n.children) Node(c, clock, auto, secondary)
         }
         is ColumnNode -> Column(m, if (n.spread) Arrangement.SpaceBetween else Arrangement.spacedBy(n.gap.dp), horizontal(n.align)) {
-            for (c in n.children) Node(c, clock, auto)
+            for (c in n.children) Node(c, clock, auto, secondary)
         }
-        is StackNode -> Box(m, Alignment.Center) { for (c in n.children) Node(c, clock, auto) }
+        is StackNode -> Box(m, Alignment.Center) { for (c in n.children) Node(c, clock, auto, secondary) }
     }
 }
 
