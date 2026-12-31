@@ -31,9 +31,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import com.android.systemui.clock.ui.viewmodel.ClockViewModel
 
+/** As thick as the network type and the battery percentage at the other end of the status bar. */
+private val ClockWeight = FontWeight(650)
+
 /** The default font with round ends, as in TextAppearance.StatusBar.Clock. */
 private val ClockFont =
-    FontFamily(Font(DeviceFontFamilyName("fundamental-sans-rounded"), FontWeight.Medium))
+    FontFamily(Font(DeviceFontFamilyName("fundamental-sans-rounded"), ClockWeight))
 
 /** Composable for the clock UI that is shown on the top left of the status bar and the shade. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -50,7 +53,7 @@ fun Clock(
         style =
             textStyle.copy(
                 fontFamily = ClockFont,
-                fontWeight = FontWeight.Medium,
+                fontWeight = ClockWeight,
                 fontFeatureSettings = if (clockViewModel.showSeconds) "tnum" else null,
                 letterSpacing = TextUnit.Unspecified,
             ),

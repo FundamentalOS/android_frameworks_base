@@ -19,10 +19,10 @@
     <!-- The time and what stands in its place or beside it, with round ends. See also Clock.kt. -->
     <style name="TextAppearance.StatusBar.Clock" parent="TextAppearance.StatusBar.Default">
         <item name="android:fontFamily">fundamental-sans-rounded</item>
-        <item name="android:textFontWeight">500</item>
+        <item name="android:textFontWeight">650</item>
     </style>
     <style name="TextAppearance.QS.Status.Carrier">
         <item name="android:fontFamily">fundamental-sans-rounded</item>
-        <item name="android:textFontWeight">500</item>
+        <item name="android:textFontWeight">650</item>
     </style>
 </resources>

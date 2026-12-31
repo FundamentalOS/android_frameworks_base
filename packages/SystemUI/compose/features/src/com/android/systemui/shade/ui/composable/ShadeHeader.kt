@@ -984,9 +984,9 @@ private fun CarrierTextNoSubscriptionId(
             TextStyle(
                 fontFamily =
                     FontFamily(
-                        Font(DeviceFontFamilyName("fundamental-sans-rounded"), FontWeight.Medium)
+                        Font(DeviceFontFamilyName("fundamental-sans-rounded"), FontWeight(650))
                     ),
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight(650),
                 letterSpacing = 0.01.em,
             ),
         maxLines = 1,

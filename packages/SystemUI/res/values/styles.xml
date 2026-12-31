@@ -167,7 +167,7 @@
 
     <style name="TextAppearance.QS.Status.Clock">
         <item name="android:fontFamily">fundamental-sans-rounded</item>
-        <item name="android:textFontWeight">500</item>
+        <item name="android:textFontWeight">650</item>
         <item name="android:letterSpacing">0</item>
     </style>
 
