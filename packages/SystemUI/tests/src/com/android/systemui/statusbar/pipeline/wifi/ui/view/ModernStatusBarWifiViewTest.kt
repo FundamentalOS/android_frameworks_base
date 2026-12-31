@@ -29,6 +29,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.res.R
+import com.android.systemui.shared.settings.data.repository.systemSettingsRepository
 import com.android.systemui.statusbar.StatusBarIconView.STATE_DOT
 import com.android.systemui.statusbar.StatusBarIconView.STATE_HIDDEN
 import com.android.systemui.statusbar.StatusBarIconView.STATE_ICON
@@ -92,6 +93,7 @@ class ModernStatusBarWifiViewTest : SysuiTestCase() {
                 tableLogBuffer,
                 interactor,
                 scope,
+                kosmos.systemSettingsRepository,
                 wifiConstants,
             )
         viewModel = viewModelForLocation(viewModelCommon, StatusBarLocation.HOME)

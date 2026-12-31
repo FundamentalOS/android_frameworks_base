@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,6 +17,7 @@
 
 package com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel
 
+import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.AccessibilityContentDescriptions.WIFI_OTHER_DEVICE_CONNECTION
@@ -24,6 +26,7 @@ import com.android.systemui.common.shared.model.ContentDescription.Companion.loa
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.log.table.logcatTableLogBuffer
+import com.android.systemui.shared.settings.data.repository.fakeSystemSettingsRepository
 import com.android.systemui.statusbar.connectivity.WifiIcons
 import com.android.systemui.statusbar.phone.StatusBarLocation
 import com.android.systemui.statusbar.pipeline.airplane.ui.viewmodel.AirplaneModeViewModel
@@ -104,6 +107,37 @@ class WifiViewModelTest : SysuiTestCase() {
             assertThat(latestHome).isInstanceOf(WifiIcon.Visible::class.java)
             assertThat(latestHome).isEqualTo(latestKeyguard)
             assertThat(latestKeyguard).isEqualTo(latestQs)
+        }
+
+    @Test
+    fun wifiIcon_hasNoVersionByDefault() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.wifiIcon)
+
+            wifiRepository.setWifiNetwork(WifiNetworkModel.Active.of(level = 3, wifiVersion = 7))
+
+            val icon = latest as WifiIcon.Visible
+            assertThat(icon.res).isEqualTo(WifiIcons.WIFI_FULL_ICONS[3])
+        }
+
+    @Test
+    fun wifiIcon_versionOn_hasVersion_unlessThereIsNoInternet() =
+        testScope.runTest {
+            kosmos.fakeSystemSettingsRepository.setInt(
+                Settings.System.STATUS_BAR_SHOW_WIFI_VERSION,
+                1,
+            )
+            val latest by collectLastValue(underTest.wifiIcon)
+
+            wifiRepository.setWifiNetwork(WifiNetworkModel.Active.of(level = 3, wifiVersion = 7))
+            assertThat((latest as WifiIcon.Visible).res)
+                .isEqualTo(WifiIcons.WIFI_VERSION_ICONS[7]!![3])
+
+            wifiRepository.setWifiNetwork(
+                WifiNetworkModel.Active.of(showExclamation = true, level = 3, wifiVersion = 7)
+            )
+            assertThat((latest as WifiIcon.Visible).res)
+                .isEqualTo(WifiIcons.WIFI_NO_INTERNET_ICONS[3])
         }
 
     @Test
@@ -388,6 +422,7 @@ class WifiViewModelTest : SysuiTestCase() {
                 tableLogBuffer,
                 interactor,
                 testScope.backgroundScope,
+                kosmos.fakeSystemSettingsRepository,
                 wifiConstants,
             )
     }

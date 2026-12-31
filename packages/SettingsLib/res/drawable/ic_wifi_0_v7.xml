@@ -1,0 +1,28 @@
+<!--
+     Copyright (C) 2026 FundamentalOS
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="15.44dp"
+    android:height="13dp"
+    android:viewportWidth="15.44"
+    android:viewportHeight="13">
+    <path
+        android:fillColor="#000"
+        android:fillAlpha="0.3"
+        android:pathData="M0.729 2.732C1.2 2.297 1.71 1.908 2.254 1.568C2.797 1.229 3.371 0.94 3.968 0.707C4.564 0.474 5.182 0.297 5.811 0.178C6.441 0.06 7.08 0 7.721 0C8.362 0 9.001 0.06 9.631 0.178C10.26 0.297 10.878 0.474 11.474 0.707C12.071 0.94 12.645 1.229 13.188 1.568C13.732 1.908 14.242 2.297 14.713 2.732C15.289 3.262 15.367 3.456 15.395 3.538C15.423 3.62 15.438 3.706 15.442 3.793C15.445 3.881 15.435 3.968 15.413 4.052C15.363 4.244 15.264 4.365 14.965 4.727L13.445 6.571H11.998Q11.702 6.571 11.434 6.686Q11.177 6.796 10.98 6.993Q10.784 7.189 10.673 7.446Q10.557 7.714 10.557 8.012Q10.557 8.309 10.673 8.578Q10.784 8.835 10.98 9.031Q11.101 9.152 11.245 9.24L8.76 12.255C8.385 12.709 8.261 12.861 8.032 12.945C7.932 12.981 7.827 13 7.721 13C7.615 13 7.51 12.981 7.41 12.945C7.182 12.861 7.057 12.709 6.683 12.255L0.477 4.727C0.179 4.365 0.079 4.244 0.029 4.052C0.007 3.968 -0.003 3.881 0.001 3.793C0.004 3.706 0.019 3.62 0.047 3.538C0.075 3.456 0.153 3.262 0.729 2.732Z" />
+    <path
+        android:fillColor="#000"
+        android:pathData="M12.788 13.074Q12.652 13.074 12.538 13.022Q12.424 12.969 12.342 12.88Q12.26 12.79 12.217 12.676Q12.174 12.563 12.179 12.438Q12.184 12.312 12.245 12.191L14.069 8.586V8.553H11.998Q11.887 8.553 11.789 8.511Q11.69 8.468 11.616 8.394Q11.542 8.32 11.5 8.222Q11.457 8.124 11.457 8.012Q11.457 7.9 11.5 7.802Q11.542 7.703 11.616 7.629Q11.69 7.555 11.789 7.513Q11.887 7.471 11.998 7.471H14.835Q14.96 7.471 15.07 7.518Q15.18 7.565 15.264 7.648Q15.348 7.732 15.395 7.842Q15.443 7.953 15.443 8.079V8.416Q15.443 8.561 15.377 8.69L13.33 12.74Q13.253 12.894 13.106 12.984Q12.96 13.074 12.788 13.074Z" />
+</vector>

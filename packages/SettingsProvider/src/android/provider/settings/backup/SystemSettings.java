@@ -89,6 +89,7 @@ public class SystemSettings {
                 Settings.System.NOTIFICATION_SOUND,
                 Settings.System.NOTIFICATION_SOUND_ENABLED,
                 Settings.System.ACCELEROMETER_ROTATION,
+                Settings.System.STATUS_BAR_SHOW_WIFI_VERSION,
                 Settings.System.SHOW_BATTERY_PERCENT,
                 Settings.System.ALARM_VIBRATION_INTENSITY,
                 Settings.System.MEDIA_VIBRATION_INTENSITY,

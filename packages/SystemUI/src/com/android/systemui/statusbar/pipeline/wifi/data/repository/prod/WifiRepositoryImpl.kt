@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -310,8 +311,19 @@ constructor(
             level = this.level,
             ssid = this.title,
             hotspotDeviceType = hotspotDeviceType,
+            wifiVersion = this.connectedInfo?.wifiStandard?.toWifiVersion(),
         )
     }
+
+    /** The name that people know, instead of the number of [ScanResult], which is another one. */
+    private fun Int.toWifiVersion(): Int? =
+        when (this) {
+            ScanResult.WIFI_STANDARD_11N -> 4
+            ScanResult.WIFI_STANDARD_11AC -> 5
+            ScanResult.WIFI_STANDARD_11AX -> 6
+            ScanResult.WIFI_STANDARD_11BE -> 7
+            else -> null
+        }
 
     override val isWifiDefault: StateFlow<Boolean> =
         wifiPickerTrackerInfo

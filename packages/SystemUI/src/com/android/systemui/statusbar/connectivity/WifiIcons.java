@@ -23,6 +23,8 @@ import com.android.settingslib.AccessibilityContentDescriptions;
 import com.android.settingslib.R;
 import com.android.settingslib.SignalIcon.IconGroup;
 
+import java.util.Map;
+
 /** */
 public class WifiIcons {
 
@@ -51,6 +53,38 @@ public class WifiIcons {
             };
         }
     }
+
+    /** The icons with the generation of Wi-Fi in the corner, by generation and then by level. */
+    public static final Map<Integer, int[]> WIFI_VERSION_ICONS =
+            Map.of(
+                    4, new int[] {
+                        R.drawable.ic_wifi_0_v4,
+                        R.drawable.ic_wifi_1_v4,
+                        R.drawable.ic_wifi_2_v4,
+                        R.drawable.ic_wifi_3_v4,
+                        R.drawable.ic_wifi_4_v4
+                    },
+                    5, new int[] {
+                        R.drawable.ic_wifi_0_v5,
+                        R.drawable.ic_wifi_1_v5,
+                        R.drawable.ic_wifi_2_v5,
+                        R.drawable.ic_wifi_3_v5,
+                        R.drawable.ic_wifi_4_v5
+                    },
+                    6, new int[] {
+                        R.drawable.ic_wifi_0_v6,
+                        R.drawable.ic_wifi_1_v6,
+                        R.drawable.ic_wifi_2_v6,
+                        R.drawable.ic_wifi_3_v6,
+                        R.drawable.ic_wifi_4_v6
+                    },
+                    7, new int[] {
+                        R.drawable.ic_wifi_0_v7,
+                        R.drawable.ic_wifi_1_v7,
+                        R.drawable.ic_wifi_2_v7,
+                        R.drawable.ic_wifi_3_v7,
+                        R.drawable.ic_wifi_4_v7
+                    });
 
     public static int[] getWifiConnectionStrengthBasedOnFlag() {
         return new int[] {

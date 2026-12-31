@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -303,6 +304,35 @@ class WifiRepositoryImplTest : SysuiTestCase() {
         val latestActive = latest as WifiNetworkModel.Active
         assertThat(latestActive.level).isEqualTo(3)
         assertThat(latestActive.ssid).isEqualTo(TITLE)
+    }
+
+    @Test
+    fun wifiNetwork_hasVersion() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
+        val connectedInfo = WifiEntry.ConnectedInfo()
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(3)
+                whenever(this.connectedInfo).thenReturn(connectedInfo)
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+
+        val versions =
+            mapOf(
+                ScanResult.WIFI_STANDARD_LEGACY to null,
+                ScanResult.WIFI_STANDARD_11N to 4,
+                ScanResult.WIFI_STANDARD_11AC to 5,
+                ScanResult.WIFI_STANDARD_11AX to 6,
+                ScanResult.WIFI_STANDARD_11AD to null,
+                ScanResult.WIFI_STANDARD_11BE to 7,
+            )
+        versions.forEach { (standard, version) ->
+            connectedInfo.wifiStandard = standard
+            getCallback().onWifiEntriesChanged()
+
+            assertThat((latest as WifiNetworkModel.Active).wifiVersion).isEqualTo(version)
+        }
     }
 
     @Test

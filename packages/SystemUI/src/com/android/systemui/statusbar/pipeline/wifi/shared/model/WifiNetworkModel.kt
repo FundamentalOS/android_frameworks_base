@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -59,6 +60,7 @@ sealed class WifiNetworkModel : Diffable<WifiNetworkModel> {
             row.logChange(COL_NUM_LEVELS, NUM_LEVELS_DEFAULT)
             row.logChange(COL_SSID, null)
             row.logChange(COL_HOTSPOT, null)
+            row.logChange(COL_VERSION, null)
         }
     }
 
@@ -88,6 +90,7 @@ sealed class WifiNetworkModel : Diffable<WifiNetworkModel> {
             row.logChange(COL_NUM_LEVELS, NUM_LEVELS_DEFAULT)
             row.logChange(COL_SSID, null)
             row.logChange(COL_HOTSPOT, null)
+            row.logChange(COL_VERSION, null)
         }
     }
 
@@ -117,6 +120,7 @@ sealed class WifiNetworkModel : Diffable<WifiNetworkModel> {
             row.logChange(COL_NUM_LEVELS, NUM_LEVELS_DEFAULT)
             row.logChange(COL_SSID, null)
             row.logChange(COL_HOTSPOT, null)
+            row.logChange(COL_VERSION, null)
         }
     }
 
@@ -218,6 +222,7 @@ sealed class WifiNetworkModel : Diffable<WifiNetworkModel> {
             row.logChange(COL_NUM_LEVELS, numberOfLevels)
             row.logChange(COL_SSID, null)
             row.logChange(COL_HOTSPOT, null)
+            row.logChange(COL_VERSION, null)
         }
     }
 
@@ -243,6 +248,9 @@ sealed class WifiNetworkModel : Diffable<WifiNetworkModel> {
          * isn't a hotspot connection.
          */
         val hotspotDeviceType: HotspotDeviceType,
+
+        /** The generation of wifi that the connection uses, such as 6, or null if we do not know. */
+        val wifiVersion: Int?,
     ) : WifiNetworkModel() {
         companion object {
             /**
@@ -255,11 +263,12 @@ sealed class WifiNetworkModel : Diffable<WifiNetworkModel> {
                 level: Int,
                 ssid: String? = null,
                 hotspotDeviceType: HotspotDeviceType = HotspotDeviceType.NONE,
+                wifiVersion: Int? = null,
             ): WifiNetworkModel {
                 if (!level.isValid()) {
                     return Inactive(getInvalidLevelErrorString(level))
                 }
-                return Active(showExclamation, level, ssid, hotspotDeviceType)
+                return Active(showExclamation, level, ssid, hotspotDeviceType, wifiVersion)
             }
 
             private fun Int.isValid(): Boolean {
@@ -304,6 +313,9 @@ sealed class WifiNetworkModel : Diffable<WifiNetworkModel> {
             if (prevVal.hotspotDeviceType != hotspotDeviceType) {
                 row.logChange(COL_HOTSPOT, hotspotDeviceType.name)
             }
+            if (prevVal.wifiVersion != wifiVersion) {
+                row.logChange(COL_VERSION, wifiVersion?.toString())
+            }
         }
 
         override fun logFull(row: TableRowLogger) {
@@ -314,6 +326,7 @@ sealed class WifiNetworkModel : Diffable<WifiNetworkModel> {
             row.logChange(COL_NUM_LEVELS, null)
             row.logChange(COL_SSID, ssid)
             row.logChange(COL_HOTSPOT, hotspotDeviceType.name)
+            row.logChange(COL_VERSION, wifiVersion?.toString())
         }
     }
 
@@ -368,6 +381,7 @@ const val COL_LEVEL = "level"
 const val COL_NUM_LEVELS = "maxLevel"
 const val COL_SSID = "ssid"
 const val COL_HOTSPOT = "hotspot"
+const val COL_VERSION = "version"
 
 val LEVEL_DEFAULT: String? = null
 val NUM_LEVELS_DEFAULT: String? = null

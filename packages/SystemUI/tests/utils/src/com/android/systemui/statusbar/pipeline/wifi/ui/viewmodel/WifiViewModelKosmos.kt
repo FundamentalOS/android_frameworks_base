@@ -20,6 +20,7 @@ import android.content.applicationContext
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.log.table.logcatTableLogBuffer
+import com.android.systemui.shared.settings.data.repository.systemSettingsRepository
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
 import com.android.systemui.statusbar.pipeline.wifi.domain.interactor.wifiInteractor
 import com.android.systemui.statusbar.pipeline.wifi.shared.WifiConstants
@@ -33,6 +34,7 @@ val Kosmos.wifiViewModel by
             logcatTableLogBuffer(this, "WifiViewModelTest"),
             wifiInteractor,
             applicationCoroutineScope,
+            systemSettingsRepository,
             mock<WifiConstants>(),
         )
     }

@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,10 +18,12 @@
 package com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel
 
 import android.content.Context
+import android.provider.Settings
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
+import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
 import com.android.systemui.statusbar.pipeline.dagger.WifiTableLog
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
@@ -55,6 +58,7 @@ constructor(
     @WifiTableLog wifiTableLogBuffer: TableLogBuffer,
     interactor: WifiInteractor,
     @Background scope: CoroutineScope,
+    settingsRepository: SystemSettingsRepository,
     wifiConstants: WifiConstants,
 ) : WifiViewModelCommon {
     override val wifiIcon: StateFlow<WifiIcon> =
@@ -63,13 +67,23 @@ constructor(
                 interactor.isDefault,
                 interactor.isForceHidden,
                 interactor.wifiNetwork,
-            ) { isEnabled, isDefault, isForceHidden, wifiNetwork ->
+                settingsRepository.boolSetting(
+                    Settings.System.STATUS_BAR_SHOW_WIFI_VERSION,
+                    defaultValue = false,
+                ),
+            ) { isEnabled, isDefault, isForceHidden, wifiNetwork, showVersion ->
                 if (!isEnabled || isForceHidden || wifiNetwork is WifiNetworkModel.CarrierMerged) {
                     return@combine WifiIcon.Hidden
                 }
 
                 // Don't show any hotspot info in the status bar.
-                val icon = WifiIcon.fromModel(wifiNetwork, context, showHotspotInfo = false)
+                val icon =
+                    WifiIcon.fromModel(
+                        wifiNetwork,
+                        context,
+                        showHotspotInfo = false,
+                        showVersion = showVersion,
+                    )
 
                 return@combine when {
                     isDefault -> icon

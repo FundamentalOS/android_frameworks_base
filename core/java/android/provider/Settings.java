@@ -6738,6 +6738,14 @@ public final class Settings {
                 "accessibility_force_invert_color_override_packages_to_disable";
 
         /**
+         * Whether the Wi-Fi icon in the status bar has the version of the connection in its corner.
+         *    0 - No version
+         *    1 - Show the version
+         */
+        @Hide
+        public static final String STATUS_BAR_SHOW_WIFI_VERSION = "status_bar_show_wifi_version";
+
+        /**
          * Setting to determine whether or not to show the battery percentage in the status bar.
          *    0 - Don't show percentage
          *    1 - Show percentage
@@ -6956,6 +6964,7 @@ public final class Settings {
             PRIVATE_SETTINGS.add(POINTER_SCALE);
             PRIVATE_SETTINGS.add(LOCK_TO_APP_ENABLED);
             PRIVATE_SETTINGS.add(EGG_MODE);
+            PRIVATE_SETTINGS.add(STATUS_BAR_SHOW_WIFI_VERSION);
             PRIVATE_SETTINGS.add(SHOW_BATTERY_PERCENT);
             PRIVATE_SETTINGS.add(DISPLAY_COLOR_MODE);
             PRIVATE_SETTINGS.add(DISPLAY_COLOR_MODE_VENDOR_HINT);

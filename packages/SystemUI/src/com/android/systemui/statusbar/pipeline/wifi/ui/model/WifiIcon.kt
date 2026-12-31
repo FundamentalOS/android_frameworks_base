@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -69,11 +70,13 @@ sealed interface WifiIcon : Diffable<WifiIcon> {
          * @param showHotspotInfo true if the wifi icon should represent the hotspot device (if it
          *   exists) and false if the wifi icon should only ever show the wifi level and *not* the
          *   hotspot device.
+         * @param showVersion true if the icon should have the generation of wifi in its corner.
          */
         fun fromModel(
             model: WifiNetworkModel,
             context: Context,
             showHotspotInfo: Boolean,
+            showVersion: Boolean = false,
         ): WifiIcon =
             when (model) {
                 is WifiNetworkModel.Unavailable -> Hidden
@@ -88,18 +91,19 @@ sealed interface WifiIcon : Diffable<WifiIcon> {
                             )}"
                         ),
                     )
-                is WifiNetworkModel.Active -> model.toIcon(showHotspotInfo, context)
+                is WifiNetworkModel.Active -> model.toIcon(showHotspotInfo, showVersion, context)
             }
 
         private fun WifiNetworkModel.Active.toIcon(
             showHotspotInfo: Boolean,
+            showVersion: Boolean,
             context: Context,
         ): Visible {
             return if (
                 !showHotspotInfo ||
                     this.hotspotDeviceType == WifiNetworkModel.HotspotDeviceType.NONE
             ) {
-                this.toBasicIcon(context)
+                this.toBasicIcon(showVersion, context)
             } else {
                 val icon =
                     when (this.hotspotDeviceType) {
@@ -126,7 +130,10 @@ sealed interface WifiIcon : Diffable<WifiIcon> {
             }
         }
 
-        private fun WifiNetworkModel.Active.toBasicIcon(context: Context): Visible {
+        private fun WifiNetworkModel.Active.toBasicIcon(
+            showVersion: Boolean,
+            context: Context,
+        ): Visible {
             val levelDesc =
                 context.getString(WifiIcons.getWifiConnectionStrengthBasedOnFlag()[this.level])
             return if (this.showExclamation) {
@@ -135,7 +142,11 @@ sealed interface WifiIcon : Diffable<WifiIcon> {
                     ContentDescription.Loaded("$levelDesc,${context.getString(NO_INTERNET)}"),
                 )
             } else {
-                Visible(WifiIcons.WIFI_FULL_ICONS[this.level], ContentDescription.Loaded(levelDesc))
+                val icons =
+                    this.wifiVersion
+                        ?.takeIf { showVersion }
+                        ?.let { WifiIcons.WIFI_VERSION_ICONS[it] } ?: WifiIcons.WIFI_FULL_ICONS
+                Visible(icons[this.level], ContentDescription.Loaded(levelDesc))
             }
         }
     }
