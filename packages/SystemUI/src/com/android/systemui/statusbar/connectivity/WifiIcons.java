@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2008 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -33,16 +34,12 @@ public class WifiIcons {
      */
     private static int[] getIconsBasedOnFlag() {
         if (newStatusBarIcons()) {
-            // TODO(b/396664075):
-            // The new wifi icons only define a range of [0, 3]. Since this array is indexed on
-            // level, we can simulate the range squash by mapping both level 3 to drawn-level 2, and
-            // level 4 to drawn-level 3
             return new int[] {
                 R.drawable.ic_wifi_0,
                 R.drawable.ic_wifi_1,
                 R.drawable.ic_wifi_2,
-                R.drawable.ic_wifi_2,
-                R.drawable.ic_wifi_3
+                R.drawable.ic_wifi_3,
+                R.drawable.ic_wifi_4
             };
         } else {
             return new int[] {
@@ -56,36 +53,25 @@ public class WifiIcons {
     }
 
     public static int[] getWifiConnectionStrengthBasedOnFlag() {
-        if (newStatusBarIcons()) {
-            return new int[] {
-                R.string.accessibility_no_wifi,
-                R.string.accessibility_wifi_one_bar,
-                R.string.accessibility_wifi_two_bars,
-                R.string.accessibility_wifi_two_bars,
-                R.string.accessibility_wifi_signal_full
-            };
-        } else {
-            return new int[] {
-                R.string.accessibility_no_wifi,
-                R.string.accessibility_wifi_one_bar,
-                R.string.accessibility_wifi_two_bars,
-                R.string.accessibility_wifi_three_bars,
-                R.string.accessibility_wifi_signal_full
-            };
-        }
+        return new int[] {
+            R.string.accessibility_no_wifi,
+            R.string.accessibility_wifi_one_bar,
+            R.string.accessibility_wifi_two_bars,
+            R.string.accessibility_wifi_three_bars,
+            R.string.accessibility_wifi_signal_full
+        };
     }
 
     public static final int[] WIFI_NO_INTERNET_ICONS = getErrorIconsBasedOnFlag();
 
     private static int [] getErrorIconsBasedOnFlag() {
         if (newStatusBarIcons()) {
-            // See above note, new wifi icons only have 3 bars, so levels 2 and 3 are the same
             return new int[] {
                 R.drawable.ic_wifi_0_error,
                 R.drawable.ic_wifi_1_error,
                 R.drawable.ic_wifi_2_error,
-                R.drawable.ic_wifi_2_error,
                 R.drawable.ic_wifi_3_error,
+                R.drawable.ic_wifi_4_error,
             };
         } else {
             return new int[] {

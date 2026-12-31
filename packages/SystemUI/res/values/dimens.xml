@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
  * Copyright (c) 2006, The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -149,7 +150,7 @@
     <dimen name="status_bar_composable_icon_height">13sp</dimen>
 
     <!-- Height for wifi icon displayed in composables in the status bar -->
-    <dimen name="status_bar_composable_wifi_icon_height">12sp</dimen>
+    <dimen name="status_bar_composable_wifi_icon_height">13.5sp</dimen>
 
     <!-- Height for vpn icon displayed in composables in the status bar -->
     <dimen name="status_bar_composable_vpn_icon_height">8sp</dimen>
