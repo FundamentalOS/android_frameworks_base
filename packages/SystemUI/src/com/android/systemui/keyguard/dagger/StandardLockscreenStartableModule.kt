@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,6 +21,7 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.keyguard.data.quickaffordance.AppLaunchQuickAffordanceCoreStartable
 import com.android.systemui.keyguard.ui.binder.KeyguardChipbarViewBinder
 import com.android.systemui.keyguard.ui.binder.SideFpsProgressBarViewBinder
+import com.android.systemui.keyguard.ui.view.DeviceEntryIconPreloader
 import com.android.systemui.keyguard.ui.view.DeviceEntryWindowViewBinder
 import dagger.Binds
 import dagger.Module
@@ -40,6 +42,11 @@ interface StandardLockscreenStartableModule {
     @IntoMap
     @ClassKey(DeviceEntryWindowViewBinder::class)
     fun bindsDeviceEntryWindowViewBinder(binder: DeviceEntryWindowViewBinder): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(DeviceEntryIconPreloader::class)
+    fun bindsDeviceEntryIconPreloader(preloader: DeviceEntryIconPreloader): CoreStartable
 
     @Binds
     @IntoMap
