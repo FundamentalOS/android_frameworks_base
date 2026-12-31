@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,7 +25,6 @@ import org.fundamentalos.lockscreen.config.LockscreenConfig
 import org.fundamentalos.lockscreen.layout.ClockSpace
 import org.fundamentalos.lockscreen.part.LockState
 import org.fundamentalos.ui.component.Ticker
-import org.fundamentalos.ui.icon.Glyph
 import org.fundamentalos.widget.WidgetContent
 
 /** What the lock screen shows. SystemUI, the editor and its previews each fill this in. */
@@ -51,8 +50,8 @@ data class CornerButton(
     val id: String,
     /** For TalkBack. */
     val label: String,
-    /** Our own symbol; without one the [icon] of the app is drawn. */
-    val glyph: Glyph?,
+    /** Our own drawable; without one the [icon] of the app is drawn. */
+    val symbol: Int?,
     val icon: Drawable? = null,
 )
 

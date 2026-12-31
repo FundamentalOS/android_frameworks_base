@@ -1,0 +1,29 @@
+<!--
+     Copyright (C) 2027 FundamentalOS
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<!-- Material Symbols, Rounded, filled (Google, Apache License 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M4 19V10Q4 9.52 4.21 9.1Q4.42 8.67 4.8 8.4L10.8 3.9Q11.33 3.5 12 3.5
+            Q12.68 3.5 13.2 3.9L19.2 8.4Q19.58 8.67 19.79 9.1Q20 9.52 20 10V19
+            Q20 19.82 19.41 20.41Q18.82 21 18 21H15Q14.58 21 14.29 20.71Q14 20.43 14 20V15
+            Q14 14.57 13.71 14.29Q13.43 14 13 14H11Q10.58 14 10.29 14.29Q10 14.57 10 15V20
+            Q10 20.43 9.71 20.71Q9.43 21 9 21H6Q5.18 21 4.59 20.41Q4 19.82 4 19Z" />
+</vector>

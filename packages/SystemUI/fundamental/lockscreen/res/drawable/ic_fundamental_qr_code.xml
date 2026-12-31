@@ -1,0 +1,52 @@
+<!--
+     Copyright (C) 2027 FundamentalOS
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<!-- Material Symbols, Rounded, filled (Google, Apache License 2.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M3 7Q2.58 7 2.29 6.71Q2 6.43 2 6V3Q2 2.57 2.29 2.29Q2.58 2 3 2H6Q6.43 2 6.71 2.29
+            Q7 2.57 7 3Q7 3.42 6.71 3.71Q6.43 4 6 4H4V6Q4 6.43 3.71 6.71Q3.43 7 3 7Z
+            M3 22Q2.58 22 2.29 21.71Q2 21.43 2 21V18Q2 17.57 2.29 17.29Q2.58 17 3 17
+            Q3.43 17 3.71 17.29Q4 17.57 4 18V20H6Q6.43 20 6.71 20.29Q7 20.57 7 21
+            Q7 21.43 6.71 21.71Q6.43 22 6 22H3Z
+            M18 22Q17.57 22 17.29 21.71Q17 21.43 17 21Q17 20.57 17.29 20.29Q17.57 20 18 20H20V18
+            Q20 17.57 20.29 17.29Q20.58 17 21 17Q21.43 17 21.71 17.29Q22 17.57 22 18V21
+            Q22 21.43 21.71 21.71Q21.43 22 21 22H18Z
+            M21 7Q20.58 7 20.29 6.71Q20 6.43 20 6V4H18Q17.57 4 17.29 3.71Q17 3.42 17 3
+            Q17 2.57 17.29 2.29Q17.57 2 18 2H21Q21.43 2 21.71 2.29Q22 2.57 22 3V6
+            Q22 6.43 21.71 6.71Q21.43 7 21 7Z
+            M17.5 19V17.5H19V19H17.5Z
+            M17.5 16V14.5H19V16H17.5Z
+            M16 17.5V16H17.5V17.5H16Z
+            M14.5 19V17.5H16V19H14.5Z
+            M13 17.5V16H14.5V17.5H13Z
+            M16 14.5V13H17.5V14.5H16Z
+            M14.5 16V14.5H16V16H14.5Z
+            M13 14.5V13H14.5V14.5H13Z
+            M14 11Q13.58 11 13.29 10.71Q13 10.42 13 10V6Q13 5.57 13.29 5.29Q13.58 5 14 5H18
+            Q18.43 5 18.71 5.29Q19 5.57 19 6V10Q19 10.42 18.71 10.71Q18.43 11 18 11H14Z
+            M6 19Q5.58 19 5.29 18.71Q5 18.43 5 18V14Q5 13.57 5.29 13.29Q5.58 13 6 13H10
+            Q10.43 13 10.71 13.29Q11 13.57 11 14V18Q11 18.43 10.71 18.71Q10.43 19 10 19H6Z
+            M6 11Q5.58 11 5.29 10.71Q5 10.42 5 10V6Q5 5.57 5.29 5.29Q5.58 5 6 5H10
+            Q10.43 5 10.71 5.29Q11 5.57 11 6V10Q11 10.42 10.71 10.71Q10.43 11 10 11H6Z
+            M6.5 17.5H9.5V14.5H6.5V17.5Z
+            M6.5 9.5H9.5V6.5H6.5V9.5Z
+            M14.5 9.5H17.5V6.5H14.5V9.5Z" />
+</vector>

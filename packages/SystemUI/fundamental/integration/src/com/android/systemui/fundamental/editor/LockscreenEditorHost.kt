@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -71,7 +71,7 @@ import org.fundamentalos.lockscreen.editor.EditorHost
 import org.fundamentalos.lockscreen.editor.Wallpaper
 import org.fundamentalos.lockscreen.editor.WidgetShelf
 import org.fundamentalos.lockscreen.editor.readWallpaper
-import org.fundamentalos.lockscreen.part.buttonGlyph
+import org.fundamentalos.lockscreen.part.buttonSymbol
 import org.fundamentalos.widget.WidgetContent
 
 /**
@@ -221,10 +221,10 @@ constructor(
         if (START !in slots || END !in slots || START !in selected) return Corners(emptyList(), null, null)
         val all =
             affordances.getAffordancePickerRepresentations().map {
-                val glyph = buttonGlyph(it.id)
-                val icon = if (glyph != null) null else iconOf(it.iconPackageName, it.iconResourceId)
+                val symbol = buttonSymbol(it.id)
+                val icon = if (symbol != null) null else iconOf(it.iconPackageName, it.iconResourceId)
                 Affordance(
-                    CornerButton(it.id, it.name, glyph, icon),
+                    CornerButton(it.id, it.name, symbol, icon),
                     it.isEnabled,
                     it.enablementTitle,
                     it.enablementExplanation,

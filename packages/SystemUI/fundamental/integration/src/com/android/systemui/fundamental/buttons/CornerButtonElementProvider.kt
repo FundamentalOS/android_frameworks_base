@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -86,7 +86,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import org.fundamentalos.lockscreen.CornerButton
 import org.fundamentalos.lockscreen.part.CornerButtonFace
-import org.fundamentalos.lockscreen.part.buttonGlyph
+import org.fundamentalos.lockscreen.part.buttonSymbol
 import org.fundamentalos.ui.interaction.HOLD_MILLIS
 import org.fundamentalos.ui.material.Material
 
@@ -238,10 +238,10 @@ constructor(
     private fun face(model: KeyguardQuickAffordanceViewModel): CornerButton? {
         val context = LocalContext.current
         val id = model.id ?: return null
-        val glyph = buttonGlyph(id)
-        val icon = remember(model.icon, glyph, context) { if (glyph == null) model.icon.load(context) else null }
-        if (glyph == null && icon == null) return null
-        return CornerButton(id, model.icon.contentDescription?.loadContentDescription(context).orEmpty(), glyph, icon)
+        val symbol = buttonSymbol(id)
+        val icon = remember(model.icon, symbol, context) { if (symbol == null) model.icon.load(context) else null }
+        if (symbol == null && icon == null) return null
+        return CornerButton(id, model.icon.contentDescription?.loadContentDescription(context).orEmpty(), symbol, icon)
     }
 
     /** For TalkBack, which acts at once: nobody has to hold the button to be sure about it. */

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -34,18 +34,18 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import org.fundamentalos.lockscreen.CornerButton
+import org.fundamentalos.lockscreen.R
 import org.fundamentalos.lockscreen.clock.ClockState
 import org.fundamentalos.lockscreen.layout.LockscreenFrame
 import org.fundamentalos.ui.component.RoundFace
-import org.fundamentalos.ui.icon.Glyph
 import org.fundamentalos.ui.material.Material
 
 /** One of the corner buttons, without what it does: see [cornerButton]. */
 @Composable
 fun CornerButtonFace(button: CornerButton?, modifier: Modifier = Modifier) {
-    val icon = if (button?.glyph == null) button?.icon else null
+    val icon = if (button?.symbol == null) button?.icon else null
     val picture = remember(icon) { icon?.takeUnless { it.isSymbol() } }
-    if (picture == null) RoundFace(if (button == null) Glyph.Plus else button.glyph, modifier, button?.icon, surface = Material.SurfaceDim)
+    if (picture == null) RoundFace(if (button == null) R.drawable.ic_fundamental_plus else button.symbol, modifier, button?.icon, surface = Material.SurfaceDim)
     else Box(modifier, Alignment.Center) {
         RoundFace(null, Modifier.fillMaxSize(), surface = Material.SurfaceDim)
         Canvas(Modifier.size(24.dp)) {

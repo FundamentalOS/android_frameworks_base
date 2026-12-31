@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -32,9 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
 import kotlin.math.PI
+import org.fundamentalos.lockscreen.R
 import org.fundamentalos.lockscreen.clock.ClockState
 import org.fundamentalos.ui.component.RoundFace
-import org.fundamentalos.ui.icon.Glyph
 import org.fundamentalos.ui.material.drawMaterial
 
 /**
@@ -57,7 +57,7 @@ fun SensorButton(clock: ClockState, modifier: Modifier = Modifier) = Box(modifie
             drawCircle(brush, radius, style = Stroke(line, cap = StrokeCap.Round, pathEffect = dashes))
         }
     }
-    RoundFace(Glyph.Fingerprint, Modifier.requiredSize(SIZE).graphicsLayer { alpha = (1 - 2 * clock.doze()).coerceAtLeast(0f) }, symbol = 40.dp)
+    RoundFace(R.drawable.ic_fundamental_fingerprint, Modifier.requiredSize(SIZE).graphicsLayer { alpha = (1 - 2 * clock.doze()).coerceAtLeast(0f) }, symbolSize = 40.dp)
     Box(Modifier.requiredSize(SIZE).graphicsLayer { alpha = .6f * clock.doze() }.drawMaterial(draw = ring))
 }
 

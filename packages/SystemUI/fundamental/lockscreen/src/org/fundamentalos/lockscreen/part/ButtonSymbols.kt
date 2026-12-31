@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,26 +21,24 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import kotlin.math.abs
-import org.fundamentalos.ui.icon.Glyph
+import org.fundamentalos.lockscreen.R
 
 /**
- * Our symbol for one of the system's quick affordances. The ids are those of SystemUI, which its CustomizationProvider
+ * Our drawable for one of the system's quick affordances. The ids are those of SystemUI, which its CustomizationProvider
  * hands out as well. Null for one we do not know and for the shortcuts to apps: they come with an icon of their own.
  */
-fun buttonGlyph(affordanceId: String): Glyph? = when (affordanceId) {
-    "camera" -> Glyph.Camera
-    "video_camera" -> Glyph.VideoCamera
-    "flashlight" -> Glyph.Flashlight
-    "do_not_disturb" -> Glyph.DoNotDisturb
-    "mute" -> Glyph.BellOff
-    "wallet" -> Glyph.Wallet
-    "qr_code_scanner" -> Glyph.QrCode
-    "home" -> Glyph.Home
-    "create_note" -> Glyph.Note
-    "now_playing" -> Glyph.Music
-    "fundamental_calculator" -> Glyph.Calculator
-    "fundamental_calendar" -> Glyph.Calendar
-    "app_launch_setup" -> Glyph.Plus
+fun buttonSymbol(affordanceId: String): Int? = when (affordanceId) {
+    "camera" -> R.drawable.ic_fundamental_camera
+    "video_camera" -> R.drawable.ic_fundamental_video_camera
+    "flashlight" -> R.drawable.ic_fundamental_flashlight
+    "do_not_disturb" -> R.drawable.ic_fundamental_do_not_disturb
+    "mute" -> R.drawable.ic_fundamental_bell_off
+    "wallet" -> R.drawable.ic_fundamental_wallet
+    "qr_code_scanner" -> R.drawable.ic_fundamental_qr_code
+    "home" -> R.drawable.ic_fundamental_home
+    "create_note" -> R.drawable.ic_fundamental_note
+    "now_playing" -> R.drawable.ic_fundamental_music
+    "app_launch_setup" -> R.drawable.ic_fundamental_plus
     else -> null
 }
 
