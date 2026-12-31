@@ -35,6 +35,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,12 +56,16 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.time.ZoneId
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -193,7 +199,7 @@ private fun Node(n: WidgetNode, clock: ClockState, auto: Alignment.Horizontal, s
     val vertical = { a: WidgetAlign -> when (a) { WidgetAlign.Start -> Alignment.Top; WidgetAlign.Center, WidgetAlign.Auto -> Alignment.CenterVertically; WidgetAlign.End -> Alignment.Bottom } }
     when (n) {
         is TextNode -> BasicText(n.until?.let { remaining(clock.millis(), it) } ?: n.text, m.capitals(n.size),
-            textStyle(n.size, n.weight), maxLines = n.lines, overflow = TextOverflow.Ellipsis)
+            textStyle(n.size, n.weight), maxLines = n.lines, overflow = TextOverflow.Ellipsis, autoSize = Fitting(n.size))
         is IconNode -> LineIcon(n.paths, m.exactly(n.size), stroke = n.stroke)
         is LineNode -> Box(m.fillMaxSize().background(Color.White, CircleShape))
         is RingNode -> Ring(n.value, m, n.stroke.dp, n.gap)
@@ -205,6 +211,18 @@ private fun Node(n: WidgetNode, clock: ClockState, auto: Alignment.Horizontal, s
             for (c in n.children) Node(c, clock, auto, secondary)
         }
         is StackNode -> Box(m, Alignment.Center) { for (c in n.children) Node(c, clock, auto, secondary) }
+    }
+}
+
+/** Text that is only a little too long gets smaller, so that all of it can be read. Longer text keeps its size and is cut. */
+private data class Fitting(val size: Float) : TextAutoSize {
+    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit =
+        SIZES.firstOrNull { !performLayout(constraints, text, (size * it).sp).isCut() }.let { (size * (it ?: 1f)).sp }
+
+    private fun TextLayoutResult.isCut() = hasVisualOverflow || isLineEllipsized(lineCount - 1)
+
+    private companion object {
+        val SIZES = listOf(1f, .95f, .9f, .85f)
     }
 }
 
