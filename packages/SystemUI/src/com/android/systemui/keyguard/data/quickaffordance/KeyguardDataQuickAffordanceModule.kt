@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,6 +18,7 @@
 
 package com.android.systemui.keyguard.data.quickaffordance
 
+import com.android.systemui.fundamental.buttons.AppCategoryQuickAffordanceModule
 import com.android.systemui.keyguard.data.repository.AppLaunchQuickAffordanceRepository
 import com.android.systemui.shared.Flags
 import dagger.Binds
@@ -25,7 +27,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.multibindings.ElementsIntoSet
 
-@Module
+@Module(includes = [AppCategoryQuickAffordanceModule::class])
 interface KeyguardDataQuickAffordanceModule {
     @Binds
     fun providerClientFactory(

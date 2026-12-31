@@ -23,6 +23,10 @@ import android.graphics.drawable.Drawable
 import kotlin.math.abs
 import org.fundamentalos.lockscreen.R
 
+/** Affordances that only our SystemUI has. */
+const val AFFORDANCE_CALCULATOR = "fundamental_calculator"
+const val AFFORDANCE_CALENDAR = "fundamental_calendar"
+
 /**
  * Our drawable for one of the system's quick affordances. The ids are those of SystemUI, which its CustomizationProvider
  * hands out as well. Null for one we do not know and for the shortcuts to apps: they come with an icon of their own.
@@ -38,6 +42,8 @@ fun buttonSymbol(affordanceId: String): Int? = when (affordanceId) {
     "home" -> R.drawable.ic_fundamental_home
     "create_note" -> R.drawable.ic_fundamental_note
     "now_playing" -> R.drawable.ic_fundamental_music
+    AFFORDANCE_CALCULATOR -> R.drawable.ic_fundamental_calculator
+    AFFORDANCE_CALENDAR -> R.drawable.ic_fundamental_calendar
     "app_launch_setup" -> R.drawable.ic_fundamental_plus
     else -> null
 }
