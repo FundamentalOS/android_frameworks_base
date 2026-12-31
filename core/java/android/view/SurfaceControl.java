@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2013 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -55,9 +56,11 @@ import android.gui.BorderSettings;
 import android.gui.BoxShadowSettings;
 import android.gui.DropInputMode;
 import android.gui.EarlyWakeupInfo;
+import android.gui.IWindowAnimationListener;
 import android.gui.StalledTransactionInfo;
 import android.gui.TransactionBarrier;
 import android.gui.TrustedOverlay;
+import android.gui.WindowAnimation;
 import android.hardware.DataSpace;
 import android.hardware.DisplayLuts;
 import android.hardware.HardwareBuffer;
@@ -324,6 +327,12 @@ public final class SurfaceControl implements Parcelable {
 
     private static native void nativeSetBorderSettings(long transactionObj, long nativeObject,
             Parcel settings);
+
+    private static native void nativeStartWindowAnimation(long transactionObj, IBinder token,
+            Parcel animation, long[] nativeLayers, IBinder listener);
+    private static native void nativeRetargetWindowAnimation(long transactionObj, IBinder token,
+            float left, float top, float right, float bottom);
+    private static native void nativeCancelWindowAnimation(long transactionObj, IBinder token);
 
     private static native void nativeSetGlobalShadowSettings(@Size(4) float[] ambientColor,
             @Size(4) float[] spotColor, float lightPosY, float lightPosZ, float lightRadius);
@@ -4133,6 +4142,72 @@ public final class SurfaceControl implements Parcelable {
             } finally {
                 barrierParcel.recycle();
             }
+            return this;
+        }
+
+        /**
+         * Lets SurfaceFlinger move layers with springs, starting in the frame that applies this
+         * transaction. A busy process can not delay the animation, and every frame shows the layers
+         * where they should be at the time it is on the screen.
+         *
+         * <p>While the animation runs, it sets the position, matrix, crop, alpha and corner radius
+         * of the layers, and what other transactions say about these has no effect.
+         *
+         * <p>The caller needs {@code ACCESS_SURFACE_FLINGER} or {@code INTERNAL_SYSTEM_WINDOW}.
+         *
+         * @param token names the animation in {@link #retargetWindowAnimation} and
+         *              {@link #cancelWindowAnimation}. An animation that already has this token is
+         *              replaced, unless the new one is rejected.
+         * @param layers one for each of {@link WindowAnimation#followers}, in the same order.
+         * @param listener is told, on a binder thread, when and why the animation ended.
+         */
+        @Hide
+        @NonNull
+        public Transaction startWindowAnimation(@NonNull IBinder token,
+                @NonNull WindowAnimation animation, @NonNull SurfaceControl[] layers,
+                @Nullable IWindowAnimationListener listener) {
+            Objects.requireNonNull(token);
+            if (layers.length != animation.followers.length) {
+                throw new IllegalArgumentException("There are " + layers.length + " layers for "
+                        + animation.followers.length + " followers");
+            }
+            final long[] nativeLayers = new long[layers.length];
+            for (int i = 0; i < layers.length; i++) {
+                checkPreconditions(layers[i]);
+                nativeLayers[i] = layers[i].mNativeObject;
+            }
+            final Parcel parcel = Parcel.obtain();
+            try {
+                animation.writeToParcel(parcel, 0);
+                parcel.setDataPosition(0);
+                nativeStartWindowAnimation(mNativeObject, token, parcel, nativeLayers,
+                        listener == null ? null : listener.asBinder());
+            } finally {
+                parcel.recycle();
+            }
+            return this;
+        }
+
+        /**
+         * Lets a running window animation continue to another place, without a jump. Nothing happens
+         * if it has ended or the target is not valid.
+         */
+        @Hide
+        @NonNull
+        public Transaction retargetWindowAnimation(@NonNull IBinder token, @NonNull RectF target) {
+            nativeRetargetWindowAnimation(mNativeObject, Objects.requireNonNull(token),
+                    target.left, target.top, target.right, target.bottom);
+            return this;
+        }
+
+        /**
+         * Stops a window animation. The layers stay where they are, unless this transaction moves
+         * them.
+         */
+        @Hide
+        @NonNull
+        public Transaction cancelWindowAnimation(@NonNull IBinder token) {
+            nativeCancelWindowAnimation(mNativeObject, Objects.requireNonNull(token));
             return this;
         }
 

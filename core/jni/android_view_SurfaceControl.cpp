@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2013 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -1433,6 +1434,46 @@ static void nativeSetBorderSettings(JNIEnv* env, jclass clazz, jlong transaction
     const auto ctrl = SpFromRawPtr<SurfaceControl>(nativeObject);
 
     transaction->setBorderSettings(ctrl, settings);
+}
+
+static void nativeStartWindowAnimation(JNIEnv* env, jclass clazz, jlong transactionObj,
+                                       jobject tokenObj, jobject animationObj,
+                                       jlongArray nativeLayersArray, jobject listenerObj) {
+    Parcel* parcel = parcelForJavaObject(env, animationObj);
+    ScopedLongArrayRO nativeLayers(env, nativeLayersArray);
+    if (parcel == NULL || nativeLayers.get() == NULL) {
+        doThrowNPE(env);
+        return;
+    }
+    gui::WindowAnimation animation;
+    if (animation.readFromParcel(parcel) != NO_ERROR ||
+        animation.followers.size() != nativeLayers.size()) {
+        jniThrowException(env, IllegalArgumentException, "WindowAnimation parcel has wrong format");
+        return;
+    }
+    for (size_t i = 0; i < nativeLayers.size(); i++) {
+        animation.followers[i].layer =
+                SpFromRawPtr<SurfaceControl>(nativeLayers[i])->getLayerStateHandle();
+    }
+
+    auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
+    transaction->startWindowAnimation(ibinderForJavaObject(env, tokenObj), animation,
+                                      interface_cast<gui::IWindowAnimationListener>(
+                                              ibinderForJavaObject(env, listenerObj)));
+}
+
+static void nativeRetargetWindowAnimation(JNIEnv* env, jclass clazz, jlong transactionObj,
+                                          jobject tokenObj, jfloat left, jfloat top, jfloat right,
+                                          jfloat bottom) {
+    auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
+    transaction->retargetWindowAnimation(ibinderForJavaObject(env, tokenObj),
+                                         FloatRect(left, top, right, bottom));
+}
+
+static void nativeCancelWindowAnimation(JNIEnv* env, jclass clazz, jlong transactionObj,
+                                        jobject tokenObj) {
+    auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
+    transaction->cancelWindowAnimation(ibinderForJavaObject(env, tokenObj));
 }
 
 static void nativeSetTrustedOverlay(JNIEnv* env, jclass clazz, jlong transactionObj,
@@ -3083,6 +3124,12 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             (void*)nativeUnregisterShader },
     {"nativeSetBorderSettings", "(JJLandroid/os/Parcel;)V",
             (void*)nativeSetBorderSettings },
+    {"nativeStartWindowAnimation", "(JLandroid/os/IBinder;Landroid/os/Parcel;[JLandroid/os/IBinder;)V",
+            (void*)nativeStartWindowAnimation },
+    {"nativeRetargetWindowAnimation", "(JLandroid/os/IBinder;FFFF)V",
+            (void*)nativeRetargetWindowAnimation },
+    {"nativeCancelWindowAnimation", "(JLandroid/os/IBinder;)V",
+            (void*)nativeCancelWindowAnimation },
     {"nativeSetFrameRate", "(JJFII)V",
             (void*)nativeSetFrameRate },
     {"nativeSetDefaultFrameRateCompatibility", "(JJI)V",
