@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -93,7 +93,9 @@ constructor(
                 return // gone already
             }
             val ids = MutableStateFlow(wanted)
-            val job = scope.launch(background) { feed.observe(user, ids, flowOf(true), Forwarder(callback, ids)) }
+            val job = scope.launch(background) {
+                feed.observe(user, ids, isLit = flowOf(true), isOn = flowOf(true), Forwarder(callback, ids))
+            }
             sessions[key] = Session(ids, job, death)
         }
     }

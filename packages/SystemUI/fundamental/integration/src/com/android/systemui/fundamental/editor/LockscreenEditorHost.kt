@@ -171,7 +171,7 @@ constructor(
                         widgets.all.orEmpty().filter { it.id.startsWith("$packageName/") }
                             .forEach { widgets.put(it.id, emptyList()) }
                 }
-            feed.observe(user, onLockscreen.map(widgets::wanted), flowOf(true), listener)
+            feed.observe(user, onLockscreen.map(widgets::wanted), isLit = flowOf(true), isOn = flowOf(true), listener)
         }
     }
 

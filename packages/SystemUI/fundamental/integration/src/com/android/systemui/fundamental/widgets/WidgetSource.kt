@@ -29,6 +29,7 @@ import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteract
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.power.domain.interactor.PowerInteractor
+import com.android.systemui.power.shared.model.ScreenPowerState
 import com.android.systemui.statusbar.NotificationLockscreenUserManager
 import com.android.systemui.statusbar.NotificationLockscreenUserManager.NotificationStateChangedListener
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
@@ -100,6 +101,11 @@ constructor(
     private var running = 0
     private var forgetting: Job? = null
 
+    private val isOn: Flow<Boolean> =
+        combine(power.isAwake, power.screenPowerState) { isAwake, screen ->
+            isAwake || screen != ScreenPowerState.SCREEN_OFF
+        }
+
     private val privacy: Flow<Privacy> =
         combine(
                 deviceUnlockedInteractor.deviceUnlockStatus.map { it.isUnlocked },
@@ -157,7 +163,7 @@ constructor(
                 launch {
                     val ids = shown.map { all -> all.widgets.map { it.id } }.distinctUntilChanged()
                     selectedUser.selectedUser.collectLatest { user ->
-                        feed.observe(user, ids, power.isAwake, listenerFor(user))
+                        feed.observe(user, ids, isLit = power.isAwake, isOn, listenerFor(user))
                     }
                 }
                 awaitCancellation()

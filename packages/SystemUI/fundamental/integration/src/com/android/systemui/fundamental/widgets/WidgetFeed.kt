@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -36,7 +36,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -78,10 +77,16 @@ constructor(
     private val retries = ConcurrentHashMap<Pair<Int, String>, Retry>()
 
     /**
-     * Asks for the widgets with these [ids] until it is cancelled. Apps that do not belong to the system are only
-     * connected while [isLit].
+     * Asks for the widgets with these [ids] until it is cancelled. Apps of the system are connected while the display
+     * [isOn], also as an always-on display; the others only while it [isLit].
      */
-    suspend fun observe(user: Int, ids: Flow<List<String>>, isLit: Flow<Boolean>, listener: Listener): Unit =
+    suspend fun observe(
+        user: Int,
+        ids: Flow<List<String>>,
+        isLit: Flow<Boolean>,
+        isOn: Flow<Boolean>,
+        listener: Listener,
+    ): Unit =
         coroutineScope {
             val apps = HashMap<String, Job>()
             ids.map { all -> all.map(::packageOf).toSet() }
@@ -90,7 +95,7 @@ constructor(
                     (apps.keys - wanted).forEach { apps.remove(it)?.cancel() }
                     for (name in wanted - apps.keys) {
                         val own = ids.map { all -> all.filter { packageOf(it) == name } }.distinctUntilChanged()
-                        apps[name] = launch { stayConnected(user, name, own, isLit, listener) }
+                        apps[name] = launch { stayConnected(user, name, own, isLit, isOn, listener) }
                     }
                 }
         }
@@ -100,6 +105,7 @@ constructor(
         name: String,
         ids: Flow<List<String>>,
         isLit: Flow<Boolean>,
+        isOn: Flow<Boolean>,
         listener: Listener,
     ) {
         val handle = UserHandle.of(user)
@@ -135,7 +141,7 @@ constructor(
                     if (isUnlocked) listener.onGone(name)
                     awaitCancellation()
                 }
-                (if (app.isTrusted) flowOf(true) else isLit.distinctUntilChanged()).collectLatest { mayConnect ->
+                (if (app.isTrusted) isOn else isLit).distinctUntilChanged().collectLatest { mayConnect ->
                     if (mayConnect) keepTrying(user, app, ids, listener)
                 }
             }
