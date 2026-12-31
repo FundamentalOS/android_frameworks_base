@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,8 +23,10 @@ import android.app.WallpaperManager.FLAG_LOCK
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.UserInfo
+import android.os.IBinder
 import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
+import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.app.wallpaperManager
@@ -49,7 +52,10 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @SmallTest
@@ -453,6 +459,31 @@ class WallpaperRepositoryImplTest : SysuiTestCase() {
             )
             assertThat(latest).isTrue()
         }
+
+    @Test
+    fun setCovered_sendsOnlyChanges() =
+        testScope.runTest {
+            underTest = kosmos.wallpaperRepository
+            val token = mock<IBinder>()
+
+            // Nothing can be sent without a window.
+            underTest.setCovered(false)
+            verifyCoveredSent(token, x = 0, times = 0)
+
+            underTest.rootView = mock<View> { on { windowToken } doReturn token }
+            underTest.setCovered(false)
+            underTest.setCovered(false)
+            verifyCoveredSent(token, x = 0, times = 1)
+
+            underTest.setCovered(true)
+            underTest.setCovered(true)
+            verifyCoveredSent(token, x = 1, times = 1)
+        }
+
+    private fun verifyCoveredSent(token: IBinder, x: Int, times: Int) {
+        verify(kosmos.wallpaperManager, times(times))
+            .sendWallpaperCommand(token, WallpaperManager.COMMAND_COVERED, x, 0, 0, null)
+    }
 
     private companion object {
         val USER_WITH_UNSUPPORTED_WP = UserInfo(/* id= */ 3, /* name= */ "user3", /* flags= */ 0)

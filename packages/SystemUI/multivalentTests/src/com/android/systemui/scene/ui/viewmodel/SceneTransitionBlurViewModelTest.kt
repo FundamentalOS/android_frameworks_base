@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -321,6 +322,24 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
 
         assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
             .isEqualTo(BlurEffect(blurConfig.maxBlurRadiusPx, 0.95f))
+    }
+
+    @Test
+    fun wallpaperIsCovered_onlyWithMaxBlur() = kosmos.runTest {
+        fun closeBouncer(progress: Float) =
+            underTest.requestWindowBackgroundBlur(
+                overlayToSceneTransition(
+                    toScene = Scenes.Lockscreen,
+                    overlay = Overlays.Bouncer,
+                    progress = progress,
+                )
+            )
+
+        closeBouncer(progress = 0f)
+        assertThat(fakeWallpaperRepository.isCovered).isTrue()
+
+        closeBouncer(progress = 0.5f)
+        assertThat(fakeWallpaperRepository.isCovered).isFalse()
     }
 
     @Test

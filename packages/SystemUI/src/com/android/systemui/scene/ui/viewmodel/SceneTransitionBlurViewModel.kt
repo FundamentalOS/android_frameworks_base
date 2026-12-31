@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -153,7 +154,9 @@ constructor(
         brightnessMirrorShowingInteractor.isShowing.hydratedStateOf(false)
 
     override suspend fun onActivated() {
+        wallpaperInteractor.setCovered(false)
         blurChoreographer.registerOnBlurAppliedListener { blurEffect ->
+            wallpaperInteractor.setCovered(blurEffect.hidesMovement())
             if (DepthControllerCleanupFlag.isEnabled) {
                 windowRootViewBlurInteractor.setHasBlursActive(blurEffect.radius > 0f)
             } else {
@@ -187,6 +190,7 @@ constructor(
 
     override suspend fun onDeactivated() {
         blurChoreographer.clearOnBlurAppliedListener()
+        wallpaperInteractor.setCovered(false)
         if (!DepthControllerCleanupFlag.isEnabled) {
             windowRootViewBlurInteractor.clearShadeBlurChangedListener()
         }
@@ -199,6 +203,9 @@ constructor(
     fun requestWindowBackgroundBlur(transitionState: TransitionState) {
         enqueueOnActivatedScope { applyWindowBackgroundBlur(transitionState) }
     }
+
+    private fun BlurEffect.hidesMovement(): Boolean =
+        blurConfig.maxBlurRadiusPx > 0f && radius.toInt() >= blurConfig.maxBlurRadiusPx.toInt()
 
     /** Calculates the combined transition and AOD doze blur effect. */
     fun calculateBackgroundBlur(

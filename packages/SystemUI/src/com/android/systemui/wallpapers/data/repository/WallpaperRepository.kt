@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -88,6 +89,9 @@ interface WallpaperRepository {
     fun sendLockScreenLayoutChangeCommand(wallpaperFocalAreaBounds: RectF)
 
     fun sendTapCommand(tapPosition: PointF)
+
+    /** Tells the wallpaper whether it is blurred so much that nobody can see it move. */
+    fun setCovered(covered: Boolean)
 }
 
 @SysUISingleton
@@ -151,6 +155,23 @@ constructor(
             .flowOn(bgDispatcher)
 
     override var rootView: View? = null
+
+    /** What the wallpaper was told last, null if nothing yet. */
+    private var isCovered: Boolean? = null
+
+    override fun setCovered(covered: Boolean) {
+        if (covered == isCovered) return
+        val windowToken = rootView?.windowToken ?: return
+        isCovered = covered
+        wallpaperManager.sendWallpaperCommand(
+            /* windowToken = */ windowToken,
+            /* action = */ WallpaperManager.COMMAND_COVERED,
+            /* x = */ if (covered) 1 else 0,
+            /* y = */ 0,
+            /* z = */ 0,
+            /* extras = */ null,
+        )
+    }
 
     override fun sendLockScreenLayoutChangeCommand(wallpaperFocalAreaBounds: RectF) {
         if (DEBUG) {

@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,8 +27,11 @@ class FakeBlurChoreographer : BlurChoreographer {
     var persistentEarlyWakeup: Boolean = false
         private set
 
+    private var blurAppliedListener: BlurAppliedListener? = null
+
     override fun applyBlur(blurEffect: BlurEffect) {
         lastAppliedBlurEffect = blurEffect
+        blurAppliedListener?.invoke(blurEffect)
     }
 
     override fun applyBlur(transaction: SurfaceControl.Transaction, radius: Int) {
@@ -42,7 +46,11 @@ class FakeBlurChoreographer : BlurChoreographer {
         this.persistentEarlyWakeup = persistentEarlyWakeup
     }
 
-    override fun registerOnBlurAppliedListener(listener: BlurAppliedListener) = Unit
+    override fun registerOnBlurAppliedListener(listener: BlurAppliedListener) {
+        blurAppliedListener = listener
+    }
 
-    override fun clearOnBlurAppliedListener() = Unit
+    override fun clearOnBlurAppliedListener() {
+        blurAppliedListener = null
+    }
 }
