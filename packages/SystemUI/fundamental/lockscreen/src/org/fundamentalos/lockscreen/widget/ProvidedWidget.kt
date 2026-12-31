@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -226,7 +226,7 @@ private data class Fitting(val size: Float) : TextAutoSize {
     }
 }
 
-/** See [Frame]: a given width or height includes the margins. */
+/** See [Frame]: a given width or height includes the margins. Like the parts of a row, left and right change places where one reads from the right. */
 private fun Modifier.frame(f: Frame) = layout { measurable, c ->
     val x = (f.left + f.right).dp.roundToPx()
     val y = (f.top + f.bottom).dp.roundToPx()
@@ -236,7 +236,7 @@ private fun Modifier.frame(f: Frame) = layout { measurable, c ->
     val (minW, maxW) = inside(f.width, c.maxWidth, x)
     val (minH, maxH) = inside(f.height, c.maxHeight, y)
     val p = measurable.measure(Constraints(minW, maxW, minH, maxH))
-    layout((p.width + x).coerceAtLeast(0), (p.height + y).coerceAtLeast(0)) { p.place(f.left.dp.roundToPx(), f.top.dp.roundToPx()) }
+    layout((p.width + x).coerceAtLeast(0), (p.height + y).coerceAtLeast(0)) { p.placeRelative(f.left.dp.roundToPx(), f.top.dp.roundToPx()) }
 }
 
 /** As large as it says, in the middle of the room it is given, even if that is smaller. */
