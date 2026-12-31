@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -39,6 +39,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -187,6 +188,21 @@ object ShadeHeader {
             @Composable
             @ReadOnlyComposable
             get() = maxOf(LocalScreenCornerRadius.current / 2f, 16.dp)
+
+        /**
+         * The margins of the status bar, see StatusBarContentInsetsProvider and status_bar.xml, so
+         * that the time and the icons stay where they are when the shade opens.
+         */
+        val statusBarPadding: PaddingValues
+            @Composable
+            @ReadOnlyComposable
+            get() {
+                val corner = dimensionResource(R.dimen.rounded_corner_content_padding)
+                return PaddingValues(
+                    start = corner + dimensionResource(R.dimen.status_bar_padding_start),
+                    end = corner + dimensionResource(R.dimen.status_bar_padding_end),
+                )
+            }
     }
 
     object Colors {
@@ -215,7 +231,7 @@ fun ContentScope.CollapsedShadeHeader(
     modifier: Modifier = Modifier,
 ) {
     val cutoutLocation = LocalDisplayCutout.current().location
-    val horizontalPadding = ShadeHeader.Dimensions.MinHorizontalPadding
+    val padding = ShadeHeader.Dimensions.statusBarPadding
 
     val useExpandedTextFormat by
         remember(cutoutLocation) {
@@ -237,7 +253,7 @@ fun ContentScope.CollapsedShadeHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 modifier =
-                    Modifier.padding(horizontal = horizontalPadding)
+                    Modifier.padding(padding)
                         .layoutId(ShadeHeader.LayoutId.StartContent),
             ) {
                 if (StatusBarAgentIcon.isEnabled && agentIconViewModel != null) {
@@ -275,7 +291,7 @@ fun ContentScope.CollapsedShadeHeader(
                 Box(
                     modifier =
                         Modifier.fillMaxSize()
-                            .padding(horizontal = horizontalPadding)
+                            .padding(padding)
                             .layoutId(ShadeHeader.LayoutId.EndContent)
                 ) {
                     PrivacyChip(
@@ -290,7 +306,7 @@ fun ContentScope.CollapsedShadeHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier =
                         Modifier.element(ShadeHeader.Elements.CollapsedContentEnd)
-                            .padding(horizontal = horizontalPadding)
+                            .padding(padding)
                             .layoutId(ShadeHeader.LayoutId.EndContent),
                 ) {
                     if (isSplitShade) {
