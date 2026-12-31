@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -34,6 +35,7 @@ import com.android.systemui.statusbar.policy.batteryController
 import com.android.systemui.statusbar.policy.fake
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +49,13 @@ class BatteryViewModelBasedOnSettingTest : SysuiTestCase() {
     @Before
     fun setUp() {
         kosmos.useUnconfinedTestDispatcher()
+        // The percentage is inside the battery, for the tests of glyphList
+        runBlocking {
+            kosmos.fakeSystemSettingsRepository.setInt(
+                Settings.System.STATUS_BAR_BATTERY_PERCENT_STYLE,
+                1,
+            )
+        }
         kosmos.underTest.activateIn(kosmos.testScope)
     }
 
@@ -68,6 +77,37 @@ class BatteryViewModelBasedOnSettingTest : SysuiTestCase() {
             batteryController.fake._level = 42
 
             assertThat(underTest.glyphList).isEqualTo(listOf(BatteryGlyph.Four, BatteryGlyph.Two))
+        }
+
+    @Test
+    fun percentAfter_settingOn_isLevelAndNotInside() =
+        kosmos.runTest {
+            fakeSystemSettingsRepository.setInt(Settings.System.SHOW_BATTERY_PERCENT, 1)
+            fakeSystemSettingsRepository.setInt(Settings.System.STATUS_BAR_BATTERY_PERCENT_STYLE, 0)
+            batteryController.fake._level = 42
+
+            assertThat(underTest.percentAfter).isEqualTo("42")
+            assertThat(underTest.glyphList).isEmpty()
+        }
+
+    @Test
+    fun percentAfter_settingOff_isNull() =
+        kosmos.runTest {
+            fakeSystemSettingsRepository.setInt(Settings.System.SHOW_BATTERY_PERCENT, 0)
+            fakeSystemSettingsRepository.setInt(Settings.System.STATUS_BAR_BATTERY_PERCENT_STYLE, 0)
+            batteryController.fake._level = 42
+
+            assertThat(underTest.percentAfter).isNull()
+            assertThat(underTest.glyphList).isEmpty()
+        }
+
+    @Test
+    fun percentAfter_inside_isNull() =
+        kosmos.runTest {
+            fakeSystemSettingsRepository.setInt(Settings.System.SHOW_BATTERY_PERCENT, 1)
+            batteryController.fake._level = 42
+
+            assertThat(underTest.percentAfter).isNull()
         }
 
     @Test

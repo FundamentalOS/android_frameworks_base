@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -76,6 +77,9 @@ class BatteryInteractor @Inject constructor(repo: BatteryRepository) {
 
     /** @see [BatteryRepository.isShowBatteryPercentSettingEnabled] */
     val isBatteryPercentSettingEnabled = repo.isShowBatteryPercentSettingEnabled
+
+    /** @see [BatteryRepository.isBatteryPercentInside] */
+    val isBatteryPercentInside = repo.isBatteryPercentInside
 
     /**
      * The battery attribution (@see [BatteryAttributionModel]) describes the attribution that best

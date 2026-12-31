@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2019 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -91,6 +92,7 @@ public class SystemSettings {
                 Settings.System.ACCELEROMETER_ROTATION,
                 Settings.System.STATUS_BAR_SHOW_WIFI_VERSION,
                 Settings.System.SHOW_BATTERY_PERCENT,
+                Settings.System.STATUS_BAR_BATTERY_PERCENT_STYLE,
                 Settings.System.ALARM_VIBRATION_INTENSITY,
                 Settings.System.MEDIA_VIBRATION_INTENSITY,
                 Settings.System.NOTIFICATION_VIBRATION_INTENSITY,

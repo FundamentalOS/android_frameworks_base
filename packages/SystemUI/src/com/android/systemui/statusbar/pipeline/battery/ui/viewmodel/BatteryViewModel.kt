@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -61,19 +62,29 @@ sealed class BatteryViewModel(
         interactor.level.map { it?.glyphRepresentation() ?: emptyList() }
 
     private val _glyphList: Flow<List<BatteryGlyph>> =
-        shouldShowPercent.flatMapLatest {
-            if (it) {
-                levelGlyphs
-            } else {
-                flowOf(emptyList())
+        combine(shouldShowPercent, interactor.isBatteryPercentInside) { show, inside ->
+                show && inside
             }
-        }
+            .flatMapLatest {
+                if (it) {
+                    levelGlyphs
+                } else {
+                    flowOf(emptyList())
+                }
+            }
 
-    /**
-     * For everything except the BatteryNextToPercentViewModel, this is the glyphs of the battery
-     * percent
-     */
+    /** The glyphs of the battery percent, if it is inside the battery */
     open val glyphList: List<BatteryGlyph> by _glyphList.hydratedStateOf(initialValue = emptyList())
+
+    /** The battery percent, if it is after the battery */
+    val percentAfter: String? by
+        combine(shouldShowPercent, interactor.isBatteryPercentInside, interactor.level) {
+                show,
+                inside,
+                level ->
+                level?.toString().takeIf { show && !inside }
+            }
+            .hydratedStateOf(traceName = "percentAfter", initialValue = null)
 
     /** The current attribution, if any */
     protected val attributionGlyph: Flow<BatteryGlyph?> =

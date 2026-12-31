@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -31,6 +32,7 @@ import com.android.systemui.statusbar.policy.batteryController
 import com.android.systemui.statusbar.policy.fake
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,6 +46,13 @@ class BatteryViewModelAlwaysShowPercentTest : SysuiTestCase() {
     @Before
     fun setUp() {
         kosmos.useUnconfinedTestDispatcher()
+        // The percentage is inside the battery, for the tests of glyphList
+        runBlocking {
+            kosmos.fakeSystemSettingsRepository.setInt(
+                Settings.System.STATUS_BAR_BATTERY_PERCENT_STYLE,
+                1,
+            )
+        }
         kosmos.underTest.activateIn(kosmos.testScope)
     }
 

@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -157,6 +158,21 @@ class BatteryRepositoryTest : SysuiTestCase() {
         fakeSystemSettingsRepository.setInt(Settings.System.SHOW_BATTERY_PERCENT, 1)
 
         assertThat(latest).isTrue()
+    }
+
+    @Test
+    fun batteryPercentInside() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isBatteryPercentInside)
+
+        assertThat(latest).isFalse()
+
+        fakeSystemSettingsRepository.setInt(Settings.System.STATUS_BAR_BATTERY_PERCENT_STYLE, 1)
+
+        assertThat(latest).isTrue()
+
+        fakeSystemSettingsRepository.setInt(Settings.System.STATUS_BAR_BATTERY_PERCENT_STYLE, 0)
+
+        assertThat(latest).isFalse()
     }
 
     @Test

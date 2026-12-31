@@ -19,12 +19,18 @@ package com.android.systemui.statusbar.pipeline.battery.ui.composable
 
 import android.graphics.Rect
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.scale
@@ -47,10 +53,13 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onLayoutRectChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastFirst
 import androidx.compose.ui.util.fastFirstOrNull
 import com.android.systemui.common.ui.compose.load
@@ -62,6 +71,7 @@ import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryFrame
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryGlyph
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.PathSpec
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
+import com.android.systemui.statusbar.pipeline.mobile.ui.compose.textIconTextStyle
 import com.android.systemui.statusbar.pipeline.shared.ui.mask
 import kotlin.math.ceil
 import kotlin.math.min
@@ -79,6 +89,9 @@ private fun Int.scaledLevel(): Float {
  *
  * This icon is designed to be parameterized on the height. The only valid way to use it is by
  * explicitly setting `Modifier.height()`, and using `Modifier.wrapContentWidth()` together.
+ *
+ * The percentage can also stand after the battery. That text may be higher than the battery, and
+ * does not count for the height.
  *
  * @param showProtection If true, the frame of the battery will draw a protection path using the
  *   attribution color. The protection path is [BatteryFrame.protectionPathWidth] wide.
@@ -100,21 +113,40 @@ fun UnifiedBattery(
         }
     }
 
-    BatteryLayout(
-        attribution = viewModel.attribution,
-        levelProvider = { viewModel.level },
-        isFullProvider = { viewModel.isFull },
-        glyphsProvider = { viewModel.glyphList },
-        colorsProvider = colorProvider,
+    val percentSpacing = with(LocalDensity.current) { PercentSpacing.toDp() }
+    Row(
         modifier =
             modifier.sysuiResTag(BatteryViewModel.TEST_TAG).onLayoutRectChanged {
                 relativeLayoutBounds ->
                 bounds =
                     with(relativeLayoutBounds.boundsInScreen) { Rect(left, top, right, bottom) }
             },
-        contentDescription = viewModel.contentDescription.load() ?: "",
-        showProtection = showProtection,
-    )
+        horizontalArrangement = Arrangement.spacedBy(percentSpacing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BatteryLayout(
+            attribution = viewModel.attribution,
+            levelProvider = { viewModel.level },
+            isFullProvider = { viewModel.isFull },
+            glyphsProvider = { viewModel.glyphList },
+            colorsProvider = colorProvider,
+            modifier = Modifier.fillMaxHeight(),
+            contentDescription = viewModel.contentDescription.load() ?: "",
+            showProtection = showProtection,
+        )
+        viewModel.percentAfter?.let {
+            BasicText(
+                text = it,
+                // Read when it is drawn, because the bounds change in every frame of a drag
+                color = { colorProvider().attribution },
+                style = textIconTextStyle,
+                maxLines = 1,
+                softWrap = false,
+                // The battery already has a content description with the percentage
+                modifier = Modifier.wrapContentHeight(unbounded = true).clearAndSetSemantics {},
+            )
+        }
+    }
 }
 
 @Composable
@@ -408,6 +440,9 @@ fun BatteryBody(
             }
     )
 }
+
+/** The space between the battery and the percentage after it */
+private val PercentSpacing = 3.sp
 
 /** The least space between the glyphs and the ends of the body */
 private const val GLYPH_MARGIN = 1.4f

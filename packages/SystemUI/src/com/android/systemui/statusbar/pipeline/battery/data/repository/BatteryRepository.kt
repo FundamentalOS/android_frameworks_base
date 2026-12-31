@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -76,6 +77,12 @@ interface BatteryRepository {
      * battery percentage in the home screen status bar
      */
     val isShowBatteryPercentSettingEnabled: StateFlow<Boolean>
+
+    /**
+     * [Settings.System.STATUS_BAR_BATTERY_PERCENT_STYLE]. True if the percentage is inside the
+     * battery, and false if it is after it
+     */
+    val isBatteryPercentInside: StateFlow<Boolean>
 
     /**
      * If available, this flow yields a string that describes the approximate time remaining for the
@@ -267,6 +274,21 @@ constructor(
             .stateIn(scope, SharingStarted.Lazily, default)
     }
 
+    override val isBatteryPercentInside =
+        settingsRepository
+            .boolSetting(
+                name = Settings.System.STATUS_BAR_BATTERY_PERCENT_STYLE,
+                defaultValue = false,
+            )
+            .flowOn(bgDispatcher)
+            .distinctUntilChanged()
+            .logDiffsForTable(
+                tableLogBuffer = tableLog,
+                columnName = COL_PERCENT_INSIDE,
+                initialValue = false,
+            )
+            .stateIn(scope, SharingStarted.Lazily, false)
+
     /** Get and re-fetch the estimate every 2 minutes while active */
     private val estimate: Flow<String?> = flow {
         while (true) {
@@ -304,6 +326,7 @@ constructor(
         private const val COL_LEVEL = "level"
         private const val COL_UNKNOWN = "unknown"
         private const val COL_SHOW_PERCENT_SETTING = "showPercentSetting"
+        private const val COL_PERCENT_INSIDE = "percentInside"
         private const val COL_TIME_REMAINING_EST = "timeRemainingEstimate"
     }
 }
