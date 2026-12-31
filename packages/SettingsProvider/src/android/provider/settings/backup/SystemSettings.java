@@ -93,6 +93,7 @@ public class SystemSettings {
                 Settings.System.STATUS_BAR_SHOW_WIFI_VERSION,
                 Settings.System.SHOW_BATTERY_PERCENT,
                 Settings.System.STATUS_BAR_BATTERY_PERCENT_STYLE,
+                Settings.System.LOCK_SCREEN_BATTERY_PERCENT,
                 Settings.System.ALARM_VIBRATION_INTENSITY,
                 Settings.System.MEDIA_VIBRATION_INTENSITY,
                 Settings.System.NOTIFICATION_VIBRATION_INTENSITY,

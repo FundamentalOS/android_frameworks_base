@@ -265,6 +265,9 @@ public class SystemSettingsValidators {
         VALIDATORS.put(
                 System.STATUS_BAR_BATTERY_PERCENT_STYLE,
                 new DiscreteValueValidator(new String[] {"0", "1"}));
+        VALIDATORS.put(
+                System.LOCK_SCREEN_BATTERY_PERCENT,
+                new DiscreteValueValidator(new String[] {"0", "1", "2"}));
         VALIDATORS.put(System.NOTIFICATION_LIGHT_PULSE, BOOLEAN_VALIDATOR);
         VALIDATORS.put(System.WEAR_ACCESSIBILITY_GESTURE_ENABLED, BOOLEAN_VALIDATOR);
         VALIDATORS.put(System.WEAR_ACCESSIBILITY_GESTURE_ENABLED_DURING_OOBE, BOOLEAN_VALIDATOR);

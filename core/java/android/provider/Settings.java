@@ -6765,6 +6765,15 @@ public final class Settings {
                 "status_bar_battery_percent_style";
 
         /**
+         * When the status bar of the lock screen shows the battery percentage.
+         *    0 - Never
+         *    1 - While the device is charging
+         *    2 - Always
+         */
+        @Hide
+        public static final String LOCK_SCREEN_BATTERY_PERCENT = "lock_screen_battery_percent";
+
+        /**
          * Whether or not to enable multiple audio focus.
          * When enabled, requires more management by user over application playback activity,
          * for instance pausing media apps when another starts.
@@ -6977,6 +6986,7 @@ public final class Settings {
             PRIVATE_SETTINGS.add(STATUS_BAR_SHOW_WIFI_VERSION);
             PRIVATE_SETTINGS.add(SHOW_BATTERY_PERCENT);
             PRIVATE_SETTINGS.add(STATUS_BAR_BATTERY_PERCENT_STYLE);
+            PRIVATE_SETTINGS.add(LOCK_SCREEN_BATTERY_PERCENT);
             PRIVATE_SETTINGS.add(DISPLAY_COLOR_MODE);
             PRIVATE_SETTINGS.add(DISPLAY_COLOR_MODE_VENDOR_HINT);
             PRIVATE_SETTINGS.add(LOCALE_PREFERENCES);

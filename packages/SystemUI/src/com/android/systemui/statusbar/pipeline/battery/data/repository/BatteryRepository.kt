@@ -26,6 +26,7 @@ import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
 import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
+import com.android.systemui.statusbar.pipeline.battery.shared.LockScreenBatteryPercent
 import com.android.systemui.statusbar.pipeline.dagger.BatteryTableLog
 import com.android.systemui.statusbar.policy.BatteryController
 import javax.inject.Inject
@@ -83,6 +84,9 @@ interface BatteryRepository {
      * battery, and false if it is after it
      */
     val isBatteryPercentInside: StateFlow<Boolean>
+
+    /** [Settings.System.LOCK_SCREEN_BATTERY_PERCENT] */
+    val lockScreenPercent: StateFlow<LockScreenBatteryPercent>
 
     /**
      * If available, this flow yields a string that describes the approximate time remaining for the
@@ -289,6 +293,17 @@ constructor(
             )
             .stateIn(scope, SharingStarted.Lazily, false)
 
+    override val lockScreenPercent =
+        settingsRepository
+            .intSetting(
+                name = Settings.System.LOCK_SCREEN_BATTERY_PERCENT,
+                defaultValue = LockScreenBatteryPercent.Never.value,
+            )
+            .map { LockScreenBatteryPercent.of(it) }
+            .flowOn(bgDispatcher)
+            .distinctUntilChanged()
+            .stateIn(scope, SharingStarted.Lazily, LockScreenBatteryPercent.Never)
+
     /** Get and re-fetch the estimate every 2 minutes while active */
     private val estimate: Flow<String?> = flow {
         while (true) {
@@ -310,9 +325,8 @@ constructor(
             .stateIn(scope, SharingStarted.WhileSubscribed(), null)
 
     private suspend fun fetchEstimate() = suspendCancellableCoroutine { continuation ->
-        val callback = BatteryController.EstimateFetchCompletion { estimate ->
-            continuation.resume(estimate)
-        }
+        val callback =
+            BatteryController.EstimateFetchCompletion { estimate -> continuation.resume(estimate) }
 
         controller.getEstimatedTimeRemainingString(callback)
     }

@@ -216,20 +216,15 @@ sealed class BatteryViewModel(
     }
 
     /**
-     * BatteryViewModel that shows percentage when the device is charging, or when the setting is
-     * enabled
+     * BatteryViewModel for the lock screen, which has a setting of its own: the percentage is
+     * always there, never, or while the device is charging
      */
     class ShowPercentWhenChargingOrSetting
     @AssistedInject
     constructor(interactor: BatteryInteractor, @Application context: Context) :
         BatteryViewModel(
             interactor = interactor,
-            shouldShowPercent =
-                combine(interactor.isCharging, interactor.isBatteryPercentSettingEnabled) {
-                    charging,
-                    settingEnabled ->
-                    charging || settingEnabled
-                },
+            shouldShowPercent = interactor.isLockScreenPercentVisible,
             context = context,
         ) {
 
@@ -263,8 +258,7 @@ sealed class BatteryViewModel(
         @OptIn(ExperimentalMaterial3ExpressiveApi::class) // Required for bodyMediumEmphasized style
         @Composable
         fun getStatusBarBatteryTextStyle(): TextStyle {
-            val scaleFactor =
-                LocalResources.current.getFloat(R.dimen.status_bar_icon_scale_factor)
+            val scaleFactor = LocalResources.current.getFloat(R.dimen.status_bar_icon_scale_factor)
             val baseStyle = MaterialTheme.typography.bodyMediumEmphasized
             return baseStyle.copy(fontSize = baseStyle.fontSize * scaleFactor)
         }

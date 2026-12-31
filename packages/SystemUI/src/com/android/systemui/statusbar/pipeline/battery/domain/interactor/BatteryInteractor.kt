@@ -20,6 +20,7 @@ package com.android.systemui.statusbar.pipeline.battery.domain.interactor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.statusbar.pipeline.battery.data.repository.BatteryRepository
 import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
+import com.android.systemui.statusbar.pipeline.battery.shared.LockScreenBatteryPercent
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
@@ -80,6 +81,16 @@ class BatteryInteractor @Inject constructor(repo: BatteryRepository) {
 
     /** @see [BatteryRepository.isBatteryPercentInside] */
     val isBatteryPercentInside = repo.isBatteryPercentInside
+
+    /** Whether the lock screen shows the percentage now */
+    val isLockScreenPercentVisible =
+        combine(repo.lockScreenPercent, isCharging) { percent, charging ->
+            when (percent) {
+                LockScreenBatteryPercent.Never -> false
+                LockScreenBatteryPercent.WhileCharging -> charging
+                LockScreenBatteryPercent.Always -> true
+            }
+        }
 
     /**
      * The battery attribution (@see [BatteryAttributionModel]) describes the attribution that best

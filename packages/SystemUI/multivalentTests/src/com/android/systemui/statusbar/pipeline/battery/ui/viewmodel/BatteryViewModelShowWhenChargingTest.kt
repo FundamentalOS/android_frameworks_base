@@ -41,9 +41,8 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class BatteryViewModelShowWhenChargingTest : SysuiTestCase() {
     val kosmos = testKosmos()
-    val Kosmos.underTest by Kosmos.Fixture {
-        batteryViewModelShowWhenChargingOrSettingFactory.create()
-    }
+    val Kosmos.underTest by
+        Kosmos.Fixture { batteryViewModelShowWhenChargingOrSettingFactory.create() }
 
     @Before
     fun setUp() {
@@ -59,19 +58,28 @@ class BatteryViewModelShowWhenChargingTest : SysuiTestCase() {
     }
 
     @Test
-    fun glyphList_notCharging_settingOn_isNotEmpty() =
+    fun glyphList_default_charging_isEmpty() =
         kosmos.runTest {
-            fakeSystemSettingsRepository.setInt(Settings.System.SHOW_BATTERY_PERCENT, 1)
-            batteryController.fake._isPluggedIn = false
+            batteryController.fake._isPluggedIn = true
+            batteryController.fake._level = 42
+
+            assertThat(underTest.glyphList).isEmpty()
+        }
+
+    @Test
+    fun glyphList_whileCharging_charging_isNotEmpty() =
+        kosmos.runTest {
+            fakeSystemSettingsRepository.setInt(Settings.System.LOCK_SCREEN_BATTERY_PERCENT, 1)
+            batteryController.fake._isPluggedIn = true
             batteryController.fake._level = 42
 
             assertThat(underTest.glyphList).isEqualTo(listOf(BatteryGlyph.Four, BatteryGlyph.Two))
         }
 
     @Test
-    fun glyphList_notCharging_settingOff_isEmpty() =
+    fun glyphList_whileCharging_notCharging_isEmpty() =
         kosmos.runTest {
-            fakeSystemSettingsRepository.setInt(Settings.System.SHOW_BATTERY_PERCENT, 0)
+            fakeSystemSettingsRepository.setInt(Settings.System.LOCK_SCREEN_BATTERY_PERCENT, 1)
             batteryController.fake._isPluggedIn = false
             batteryController.fake._level = 42
 
@@ -79,22 +87,32 @@ class BatteryViewModelShowWhenChargingTest : SysuiTestCase() {
         }
 
     @Test
-    fun glyphList_charging_settingOn_isNotEmpty() =
+    fun glyphList_never_charging_isEmpty() =
         kosmos.runTest {
-            fakeSystemSettingsRepository.setInt(Settings.System.SHOW_BATTERY_PERCENT, 1)
+            fakeSystemSettingsRepository.setInt(Settings.System.LOCK_SCREEN_BATTERY_PERCENT, 0)
             batteryController.fake._isPluggedIn = true
+            batteryController.fake._level = 42
+
+            assertThat(underTest.glyphList).isEmpty()
+        }
+
+    @Test
+    fun glyphList_always_notCharging_isNotEmpty() =
+        kosmos.runTest {
+            fakeSystemSettingsRepository.setInt(Settings.System.LOCK_SCREEN_BATTERY_PERCENT, 2)
+            batteryController.fake._isPluggedIn = false
             batteryController.fake._level = 42
 
             assertThat(underTest.glyphList).isEqualTo(listOf(BatteryGlyph.Four, BatteryGlyph.Two))
         }
 
     @Test
-    fun glyphList_charging_settingOff_isNotEmpty() =
+    fun glyphList_settingOfStatusBar_isIgnored() =
         kosmos.runTest {
-            fakeSystemSettingsRepository.setInt(Settings.System.SHOW_BATTERY_PERCENT, 0)
-            batteryController.fake._isPluggedIn = true
+            fakeSystemSettingsRepository.setInt(Settings.System.SHOW_BATTERY_PERCENT, 1)
+            batteryController.fake._isPluggedIn = false
             batteryController.fake._level = 42
 
-            assertThat(underTest.glyphList).isEqualTo(listOf(BatteryGlyph.Four, BatteryGlyph.Two))
+            assertThat(underTest.glyphList).isEmpty()
         }
 }
