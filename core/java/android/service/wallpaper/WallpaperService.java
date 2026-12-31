@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2009 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,6 +17,7 @@
 
 package android.service.wallpaper;
 
+import static android.app.WallpaperManager.COMMAND_COVERED;
 import static android.app.WallpaperManager.COMMAND_FREEZE;
 import static android.app.WallpaperManager.COMMAND_TRANSFORM_SURFACE_CONTROL;
 import static android.app.WallpaperManager.COMMAND_UNFREEZE;
@@ -198,6 +200,9 @@ public abstract class WallpaperService extends Service {
     /** limit calls to {@link Engine#onComputeColors} to at most once per second */
     private static final int NOTIFY_COLORS_RATE_LIMIT_MS = 1000;
 
+    /** Do not stop and start a wallpaper that is only covered for a moment. */
+    private static final int COVER_DELAY_MS = 300;
+
     /** limit calls to {@link Engine#processLocalColorsInternal} to at most once per 2 seconds */
     private static final int PROCESS_LOCAL_COLORS_INTERVAL_MS = 2000;
 
@@ -282,6 +287,12 @@ public abstract class WallpaperService extends Service {
         // doVisibilityChanged that main wallpaper surface is no longer visible and the wallpaper
         // host receives onVisibilityChanged(false) callback.
         private boolean mFrozenRequested = false;
+        // Whether WallpaperManager#COMMAND_COVERED reported that nobody can see the wallpaper move.
+        private boolean mCovered = false;
+        private final Runnable mCover = () -> {
+            mCovered = true;
+            reportVisibility();
+        };
 
         // Current window state.
         boolean mCreated;
@@ -1178,6 +1189,7 @@ public abstract class WallpaperService extends Service {
             out.print(prefix); out.print("mVisible="); out.print(mVisible);
                     out.print(" mReportedVisible="); out.println(mReportedVisible);
                     out.print(" mIsScreenTurningOn="); out.println(mIsScreenTurningOn);
+            out.print(prefix); out.print("mCovered="); out.println(mCovered);
             out.print(prefix); out.print("mDisplay="); out.println(mDisplay);
             out.print(prefix); out.print("mCreated="); out.print(mCreated);
                     out.print(" mSurfaceCreated="); out.print(mSurfaceCreated);
@@ -1926,7 +1938,8 @@ public abstract class WallpaperService extends Service {
                                 ? false
                                 : mIWallpaperEngine.mInfo.supportsAmbientMode();
                 // Report visibility only if display is fully on or wallpaper supports ambient mode.
-                final boolean visible = mVisible && (displayFullyOn || supportsAmbientMode);
+                final boolean visible = mVisible && !mCovered
+                        && (displayFullyOn || supportsAmbientMode);
                 if (DEBUG) {
                     Log.v(
                             TAG,
@@ -2356,11 +2369,26 @@ public abstract class WallpaperService extends Service {
             if (!mDestroyed) {
                 if (COMMAND_FREEZE.equals(cmd.action) || COMMAND_UNFREEZE.equals(cmd.action)) {
                     updateFrozenState(/* frozenRequested= */ !COMMAND_UNFREEZE.equals(cmd.action));
+                } else if (COMMAND_COVERED.equals(cmd.action)) {
+                    updateCovered(/* covered= */ cmd.x != 0);
                 }
                 result = onCommand(cmd.action, cmd.x, cmd.y, cmd.z,
                         cmd.extras, false);
             } else {
                 result = null;
+            }
+        }
+
+        private void updateCovered(boolean covered) {
+            mHandler.removeCallbacks(mCover);
+            if (covered) {
+                // Static wallpapers have nothing to stop.
+                if (mIWallpaperEngine.mInfo != null) {
+                    mHandler.postDelayed(mCover, COVER_DELAY_MS);
+                }
+            } else if (mCovered) {
+                mCovered = false;
+                reportVisibility();
             }
         }
 

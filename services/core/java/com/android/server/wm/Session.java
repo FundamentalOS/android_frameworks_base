@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2011 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,6 +26,7 @@ import static android.Manifest.permission.SET_UNRESTRICTED_KEEP_CLEAR_AREAS;
 import static android.Manifest.permission.START_TASKS_FROM_RECENTS;
 import static android.Manifest.permission.STATUS_BAR_SERVICE;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
+import static android.app.WallpaperManager.COMMAND_COVERED;
 import static android.content.ClipDescription.EXTRA_ACTIVITY_OPTIONS;
 import static android.content.ClipDescription.MIMETYPE_APPLICATION_ACTIVITY;
 import static android.content.ClipDescription.MIMETYPE_APPLICATION_SHORTCUT;
@@ -692,8 +694,12 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
                 if (windowState == null) return;
                 WallpaperController wallpaperController =
                         windowState.getDisplayContent().mWallpaperController;
-                if (mCanAlwaysUpdateWallpaper
-                        || windowState == wallpaperController.getWallpaperTarget()) {
+                // The shade covers the wallpaper also when it belongs to the launcher.
+                final boolean allowed = COMMAND_COVERED.equals(action)
+                        ? mCanAddInternalSystemWindow
+                        : mCanAlwaysUpdateWallpaper
+                                || windowState == wallpaperController.getWallpaperTarget();
+                if (allowed) {
                     wallpaperController.sendWindowWallpaperCommandUnchecked(
                             windowState, action, x, y, z, extras);
                 }

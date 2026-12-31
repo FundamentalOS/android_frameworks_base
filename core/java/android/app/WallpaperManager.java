@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2009 The Android Open Source Project
+ * Copyright (C) 2026 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -304,6 +305,14 @@ public class WallpaperManager {
      */
     @Hide
     public static final String COMMAND_UNFREEZE = "android.wallpaper.unfreeze";
+
+    /**
+     * Command for {@link #sendWallpaperCommand}: reported by System UI when it starts to blur the
+     * whole wallpaper so much that nobody can see it move (x is 1), and when it no longer does
+     * (x is 0). A live wallpaper is not visible for itself in between, and keeps its last frame.
+     */
+    @Hide
+    public static final String COMMAND_COVERED = "android.wallpaper.covered";
 
     /**
      * Command for {@link #sendWallpaperCommand}: in sendWallpaperCommand put extra to this command
