@@ -44,9 +44,12 @@ import org.fundamentalos.lockscreen.part.lunarDate
 import org.fundamentalos.ui.material.Material
 import org.fundamentalos.ui.material.material
 
-/** [clock] fills the space it is given. */
+/** [clock] fills the space it is given. Round digits reach a little below it, so it has to fade with [alpha]: a layer
+ * around it would cut them off. */
 @Composable
-fun ClockView(clock: Clock, state: ClockState, settings: ClockSettings, isLunar: Boolean, modifier: Modifier = Modifier) {
+fun ClockView(
+    clock: Clock, state: ClockState, settings: ClockSettings, isLunar: Boolean, modifier: Modifier = Modifier, alpha: () -> Float = { 1f },
+) {
     fun DrawScope.frame(): ClockFrame {
         // Whatever is read here draws it again, so not more than it needs.
         val time = if (clock.showsSeconds) state.time() else state.minute()
@@ -55,11 +58,11 @@ fun ClockView(clock: Clock, state: ClockState, settings: ClockSettings, isLunar:
             listOfNotNull(lunar?.month, lunar?.day), settings)
     }
     Box(modifier) {
-        Canvas(Modifier.fillMaxSize().material()) { drawIntoCanvas { clock.draw(it.nativeCanvas, frame()) } }
-        if (clock.hasHands) Canvas(Modifier.fillMaxSize().material(Material.Bright)) {
+        Canvas(Modifier.fillMaxSize().material(alpha = alpha)) { drawIntoCanvas { clock.draw(it.nativeCanvas, frame()) } }
+        if (clock.hasHands) Canvas(Modifier.fillMaxSize().material(Material.Bright, alpha = alpha)) {
             drawIntoCanvas { clock.drawHands(it.nativeCanvas, frame()) }
         }
-        if (clock.hasSecondary) Canvas(Modifier.fillMaxSize().material(Material.Secondary)) {
+        if (clock.hasSecondary) Canvas(Modifier.fillMaxSize().material(Material.Secondary, alpha = alpha)) {
             drawIntoCanvas { clock.drawSecondary(it.nativeCanvas, frame()) }
         }
     }
