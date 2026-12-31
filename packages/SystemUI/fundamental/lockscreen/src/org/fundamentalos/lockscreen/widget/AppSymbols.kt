@@ -22,6 +22,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.os.PatternMatcher
@@ -51,6 +54,9 @@ internal class AppSymbol(val drawable: Drawable, val scale: Float, val label: St
 internal object AppSymbols {
     /** Most apps only count as there once the phone has been unlocked after it was started. The lock screen comes before that. */
     private const val LOCKED_TOO = PackageManager.MATCH_DIRECT_BOOT_AWARE or PackageManager.MATCH_DIRECT_BOOT_UNAWARE
+
+    /** The longer side of a symbol, as a part of the disc. */
+    private const val LONGEST = 34f / 58
 
     /** Twice as many as fit into a row, for two users. */
     private val cache = LruCache<String, AppSymbol>(2 * LockscreenConfig.COLUMNS)
@@ -95,12 +101,31 @@ internal object AppSymbols {
             val activity = pm.getActivityInfo(name, LOCKED_TOO)
             cache[key]?.takeIf { it.updated == updated } ?: activity.loadIcon(pm).let { icon ->
                 val symbol = (icon as? AdaptiveIconDrawable)?.let { it.monochrome ?: it.foreground }
-                AppSymbol((symbol ?: icon).mutate(), if (symbol != null) 1.5f else .56f, activity.loadLabel(pm).toString(), updated)
+                val drawable = (symbol ?: icon).mutate()
+                // An adaptive icon's layers are half as large again as what is visible of them.
+                val scale = minOf(LONGEST / (runCatching { extent(drawable) }.getOrNull() ?: 1f), if (symbol != null) 1.5f else 1f)
+                AppSymbol(drawable, scale, activity.loadLabel(pm).toString(), updated)
             }
         } catch (_: Exception) {  // not installed, disabled, or its resources are broken
             null
         }
         if (app != null) cache.put(key, app) else cache.remove(key)
         return app
+    }
+
+    /** How much of its width or height what [drawable] shows takes up, whichever is more. Every app leaves another margin. */
+    private fun extent(drawable: Drawable): Float {
+        val n = 96
+        val pixels = IntArray(n * n)
+        val bitmap = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        drawable.setBounds(0, 0, n, n)
+        drawable.draw(Canvas(bitmap))
+        bitmap.getPixels(pixels, 0, n, 0, 0, n, n)
+        bitmap.recycle()
+        val seen = pixels.indices.filter { Color.alpha(pixels[it]) > 100 } // without shadows
+        if (seen.isEmpty()) return 1f
+        val x = seen.maxOf { it % n } - seen.minOf { it % n } + 1
+        val y = seen.last() / n - seen.first() / n + 1
+        return maxOf(x, y) / n.toFloat()
     }
 }
