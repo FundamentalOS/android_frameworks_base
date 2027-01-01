@@ -26,6 +26,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import com.android.compose.animation.TransitionShape
 import com.android.compose.animation.scene.ElementScope
 import com.android.compose.animation.scene.SharedValueType
 import com.android.compose.animation.scene.ValueKey
@@ -154,18 +156,29 @@ private val TileCornersToVector =
 
 /** From these [corners] to a circle, as far as [roundness] says. */
 class TileShape(private val corners: () -> TileCorners, private val roundness: () -> Float) :
-    Shape {
+    TransitionShape {
     override fun createOutline(
         size: Size,
         layoutDirection: LayoutDirection,
         density: Density,
     ): Outline {
-        val round = roundness()
-        if (round >= 1f) return CircleShape.createOutline(size, layoutDirection, density)
+        if (roundness() >= 1f) return CircleShape.createOutline(size, layoutDirection, density)
+        return currentCorners(size, density).toShape().createOutline(size, layoutDirection, density)
+    }
+
+    override fun createTransitionOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline =
+        with(currentCorners(size, density)) {
+            RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)
+                .createOutline(size, layoutDirection, density)
+        }
+
+    private fun currentCorners(size: Size, density: Density): TileCorners {
         val half = with(density) { (size.minDimension / 2).toDp() }
-        return lerp(corners(), TileCorners(half), round.coerceAtLeast(0f))
-            .toShape()
-            .createOutline(size, layoutDirection, density)
+        return lerp(corners(), TileCorners(half), roundness().coerceIn(0f, 1f))
     }
 }
 

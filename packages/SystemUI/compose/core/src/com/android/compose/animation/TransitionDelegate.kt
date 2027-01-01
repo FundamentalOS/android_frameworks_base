@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -260,12 +261,13 @@ class TransitionDelegate(
 
             override fun createAnimatorState(): TransitionAnimator.State {
                 val boundsInRoot = mutableTransitionState.boundsInComposeViewRoot
+                val size = Size(boundsInRoot.width, boundsInRoot.height)
                 val outline =
-                    shape.createOutline(
-                        Size(boundsInRoot.width, boundsInRoot.height),
-                        layoutDirection,
-                        density,
-                    )
+                    if (shape is TransitionShape) {
+                        shape.createTransitionOutline(size, layoutDirection, density)
+                    } else {
+                        shape.createOutline(size, layoutDirection, density)
+                    }
 
                 val (topCornerRadius, bottomCornerRadius) =
                     when (outline) {
@@ -318,4 +320,14 @@ class TransitionDelegate(
             }
         }
     }
+}
+
+/** A [Shape] with corners that a transition cannot draw, and the closest outline that it can. */
+interface TransitionShape : Shape {
+    /** A rectangle, with or without round corners. */
+    fun createTransitionOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline
 }
