@@ -64,9 +64,10 @@ fun TransitionBuilder.toQuickSettingsSceneTransition(
     // cut through the tiles on their way there.
     translate(QuickSettingsScene.Companion.InternalScenes.Edit.rootElementKey, Edge.Top, true)
 
-    // We need to make sure that tiles are transitioned-in in some way so that they are not visible
-    // at 0% progress otherwise interruption scenarios may miss-behave
-    fractionRange(end = 0.01f) { fade(Elements.QuickSettingsTiles) }
+    // Nothing uncovers the tiles on their way in, so let them fade in over what was there before.
+    fractionRange(end = .6f) { fade(Elements.QuickSettingsContent) }
+    // By then the notifications of the lock screen have passed the buttons.
+    fractionRange(start = .7f) { fade(Elements.FooterActions) }
 }
 
 private val DefaultDuration = 500.milliseconds

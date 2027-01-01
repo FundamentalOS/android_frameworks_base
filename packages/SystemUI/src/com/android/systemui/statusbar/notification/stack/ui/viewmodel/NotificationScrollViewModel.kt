@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -492,7 +492,17 @@ constructor(
                         }
 
                     is ShadeMode.Split -> flowOf(true)
-                    is ShadeMode.Single -> shadeInteractor.qsExpansionFlow.map { it < 0.5f }
+                    is ShadeMode.Single ->
+                        combine(
+                            shadeInteractor.qsExpansionFlow.map { it < 0.5f },
+                            // The panel waits below the screen while the notifications leave the
+                            // lock screen, and would hide them from the first frame.
+                            sceneInteractor.transitionStateFlow.map {
+                                it.isTransitioningBetween(Scenes.Lockscreen, Scenes.QuickSettings)
+                            },
+                        ) { isQsMostlyCollapsed, isLeavingLockscreen ->
+                            isQsMostlyCollapsed && !isLeavingLockscreen
+                        }
                 }
             }
             .distinctUntilChanged()
