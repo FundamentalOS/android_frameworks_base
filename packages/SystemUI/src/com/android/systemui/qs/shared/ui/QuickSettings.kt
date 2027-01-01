@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -55,9 +56,12 @@ object QuickSettings {
 
         object SquishinessValues {
             val Default = 1f
-            val LockscreenSceneStarting = 0.3f
-            val GoneSceneStarting = 0.3f
-            val OccludedSceneStarting = 0.3f
+
+            // The tiles keep their size. Nothing hides them while the shade opens, and circles and
+            // sliders do not look good when they are flat.
+            val LockscreenSceneStarting = Default
+            val GoneSceneStarting = Default
+            val OccludedSceneStarting = Default
         }
     }
 

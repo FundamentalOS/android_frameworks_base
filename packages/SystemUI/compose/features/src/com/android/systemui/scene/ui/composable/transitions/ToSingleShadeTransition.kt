@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,6 +22,7 @@ package com.android.systemui.scene.ui.composable.transitions
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import com.android.compose.animation.Easings
 import com.android.compose.animation.scene.Edge
 import com.android.compose.animation.scene.TransitionBuilder
@@ -61,6 +63,9 @@ fun TransitionBuilder.toSingleShadeTransition(
     fade(Shade.Elements.BackgroundScrim)
 
     if (!isLargeScreenPortrait) {
+        // The notifications have no background that the tiles could come out from behind.
+        translate(QuickSettings.Elements.QuickQuickSettingsAndMedia, y = -QuickSettingsDistance)
+        fractionRange(end = .6f) { fade(QuickSettings.Elements.QuickQuickSettingsAndMedia) }
         translate(Notifications.Elements.NotificationScrim, Edge.Top, false)
         fractionRange(start = .42f, easing = Easings.Legacy) {
             fade(Notifications.Elements.StackPlaceholder)
@@ -77,3 +82,4 @@ fun TransitionBuilder.toSingleShadeTransition(
 }
 
 private val DefaultDuration = 500.milliseconds
+private val QuickSettingsDistance = 32.dp
