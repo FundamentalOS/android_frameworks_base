@@ -63,7 +63,7 @@ fun SensorButton(clock: ClockState, modifier: Modifier = Modifier) = Box(modifie
             drawPath(lines, brush, style = Stroke(lerp(2.dp, 1.3.dp, doze).toPx(), cap = StrokeCap.Round, pathEffect = dashes))
         }
     }
-    RoundFace(null, Modifier.requiredSize(SIZE).graphicsLayer { alpha = (1 - 2 * clock.doze()).coerceAtLeast(0f) })
+    RoundFace(null, Modifier.requiredSize(SIZE))
     // On the button in the colour of its symbols, on the always-on display in the one the user has chosen for the rest.
     Box(Modifier.requiredSize(SIZE).graphicsLayer { alpha = 1 - clock.doze() }.drawMaterial(tinted = false, draw = fingerprint))
     Box(Modifier.requiredSize(SIZE).graphicsLayer { alpha = .6f * clock.doze() }.drawMaterial(draw = fingerprint))
