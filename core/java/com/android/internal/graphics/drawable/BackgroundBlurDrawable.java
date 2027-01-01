@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2020 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -268,7 +269,8 @@ public final class BackgroundBlurDrawable extends Drawable {
         // Maintains a list of all *visible* blur drawables. Confined to  UI thread
         private final ArraySet<BackgroundBlurDrawable> mDrawables = new ArraySet();
         @GuardedBy("mRtLock")
-        private final LongSparseArray<ArraySet<Runnable>> mFrameRtUpdates = new LongSparseArray();
+        private final LongSparseArray<ArrayList<Runnable>> mFrameRtUpdates =
+                new LongSparseArray<>();
         @GuardedBy("mRtLock")
         private long mLastFrameNumber = 0;
         @GuardedBy("mRtLock")
@@ -370,9 +372,11 @@ public final class BackgroundBlurDrawable extends Drawable {
             // One of the blur region's position has changed, so we have to send an updated list
             // of blur regions to SurfaceFlinger for this frame.
             synchronized (mRtLock) {
-                ArraySet<Runnable> frameRtUpdates = mFrameRtUpdates.get(frameNumber);
+                // In the order they come in: a node that moves to another parent loses its position
+                // and gets the new one within one frame.
+                ArrayList<Runnable> frameRtUpdates = mFrameRtUpdates.get(frameNumber);
                 if (frameRtUpdates == null) {
-                    frameRtUpdates = new ArraySet<>();
+                    frameRtUpdates = new ArrayList<>();
                     mFrameRtUpdates.put(frameNumber, frameRtUpdates);
                 }
                 frameRtUpdates.add(update);
@@ -473,10 +477,10 @@ public final class BackgroundBlurDrawable extends Drawable {
             // Here, we apply all updates for frames <= frameNumber in case some previous update
             // has been missed. This also protects mFrameRtUpdates from memory leaks.
             while (mFrameRtUpdates.size() != 0 && mFrameRtUpdates.keyAt(0) <= frameNumber) {
-                final ArraySet<Runnable> frameUpdates = mFrameRtUpdates.valueAt(0);
+                final ArrayList<Runnable> frameUpdates = mFrameRtUpdates.valueAt(0);
                 mFrameRtUpdates.removeAt(0);
                 for (int i = 0; i < frameUpdates.size(); i++) {
-                    frameUpdates.valueAt(i).run();
+                    frameUpdates.get(i).run();
                 }
             }
 
