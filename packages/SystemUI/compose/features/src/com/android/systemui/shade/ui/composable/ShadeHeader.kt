@@ -364,6 +364,7 @@ fun ContentScope.ExpandedShadeHeader(
 ) {
     val textColor = ShadeHeader.Colors.textColor
     val agentIconViewModel = viewModel.agentIconViewModel.takeIf { StatusBarAgentIcon.isEnabled }
+    // 0 until it is known
     val statusBarHeight = with(LocalDensity.current) { viewModel.statusBarHeightPx.toDp() }
     val density = LocalDensity.current
     // The lines do not get higher, so there is a limit for what fits
@@ -389,7 +390,7 @@ fun ContentScope.ExpandedShadeHeader(
             Box(
                 Modifier.element(ShadeHeader.Elements.ShadeCarrierGroup)
                     .fillMaxWidth()
-                    .padding(top = statusBarHeight - 4.dp)
+                    .padding(top = (statusBarHeight - 4.dp).coerceAtLeast(0.dp))
             ) {
                 ShadeCarriers(viewModel, textColor, Modifier.align(Alignment.TopEnd))
             }
@@ -397,7 +398,7 @@ fun ContentScope.ExpandedShadeHeader(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
-                modifier = Modifier.padding(top = statusBarHeight - 8.dp),
+                modifier = Modifier.padding(top = (statusBarHeight - 8.dp).coerceAtLeast(0.dp)),
             ) {
                 if (agentIconViewModel != null) {
                     AgentIcon(
