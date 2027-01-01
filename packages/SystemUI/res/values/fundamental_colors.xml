@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 FundamentalOS
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Over the blur behind the shade and the quick settings -->
+    <color name="shade_scrim">#80FFFFFF</color>
+    <!-- Behind the buttons at the bottom of the quick settings, on the scrim -->
+    <color name="shade_footer_button">#1F000000</color>
+    <!-- What is on in the quick settings, and a symbol on it -->
+    <color name="qs_tile_active">#E00D0D0D</color>
+    <color name="qs_tile_active_icon">#F2FFFFFF</color>
+</resources>

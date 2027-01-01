@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,9 +18,11 @@
 package com.android.systemui.shade.ui
 
 import android.content.Context
+import androidx.compose.ui.graphics.toArgb
 import com.android.internal.graphics.ColorUtils
 import com.android.systemui.common.shared.colors.BlurPanelColors.panelColor
 import com.android.systemui.res.R
+import org.fundamentalos.ui.component.PanelColors
 
 object ShadeColors {
     /**
@@ -53,6 +56,13 @@ object ShadeColors {
         } else {
             notificationScrimFallback(context)
         }
+    }
+
+    /** Behind a notification on the blurred screen: the same as behind a quick settings tile. */
+    @JvmStatic
+    fun notificationCard(context: Context): Int {
+        val isDark = context.resources.configuration.isNightModeActive
+        return (if (isDark) PanelColors.Dark else PanelColors.Light).control.toArgb()
     }
 
     @JvmStatic

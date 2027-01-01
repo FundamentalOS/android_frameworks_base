@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,13 +21,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import com.android.compose.animation.scene.ContentScope
-import com.android.systemui.shade.ui.ShadeColors
+import com.android.systemui.shade.ui.shadePanelColor
 
 /** Scrim for QS/Shade, this will fill the max size, so it should be inside a Box like layout. */
 @Composable
@@ -38,20 +35,6 @@ fun ContentScope.ShadePanelScrim(isTransparencyEnabled: Boolean, modifier: Modif
             modifier
                 .element(Shade.Elements.BackgroundScrim)
                 .fillMaxSize()
-                .background(color = scrimColor(isTransparencyEnabled))
-    )
-}
-
-@Composable
-@ReadOnlyComposable
-private fun scrimColor(isTransparencyEnabled: Boolean): Color {
-    // Read configuration to invalidate on changes
-    LocalConfiguration.current
-    return Color(
-        ShadeColors.shadePanel(
-            context = LocalContext.current,
-            blurSupported = isTransparencyEnabled,
-            withScrim = true,
-        )
+                .background(color = shadePanelColor(isTransparencyEnabled))
     )
 }

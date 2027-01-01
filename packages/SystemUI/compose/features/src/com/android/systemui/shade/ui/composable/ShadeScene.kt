@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -145,6 +146,7 @@ import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.shade.ui.composable.ShadeScene.Companion.SplitShadeInternalScenes.Edit
 import com.android.systemui.shade.ui.composable.ShadeScene.Companion.SplitShadeInternalScenes.QS
+import com.android.systemui.shade.ui.ShadePanelColors
 import com.android.systemui.shade.ui.composable.ShadeScene.Companion.SplitShadeInternalScenes.transitions
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.shade.ui.viewmodel.ShadeSceneContentViewModel
@@ -221,16 +223,18 @@ constructor(
             }
         val animatedBlurRadiusPxState: Float by
             animateFloatAsState(targetValue = targetBlur, label = "Shade-blurRadius")
-        ShadeScene(
-            notificationStackScrollView.get(),
-            viewModel = viewModel,
-            headerViewModel = headerViewModel,
-            notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
-            notificationRulesParentViewModel = notificationRulesParentViewModel,
-            jankMonitor = jankMonitor,
-            modifier = modifier.blur("shade-Scene") { animatedBlurRadiusPxState },
-            shadeSession = shadeSession,
-        )
+        ShadePanelColors {
+            ShadeScene(
+                notificationStackScrollView.get(),
+                viewModel = viewModel,
+                headerViewModel = headerViewModel,
+                notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
+                notificationRulesParentViewModel = notificationRulesParentViewModel,
+                jankMonitor = jankMonitor,
+                modifier = modifier.blur("shade-Scene") { animatedBlurRadiusPxState },
+                shadeSession = shadeSession,
+            )
+        }
     }
 
     companion object {
@@ -686,6 +690,8 @@ private fun ContentScope.SingleShade(
                     shortContentOverscrollEffect = shortContentOverscrollEffect,
                     modifier = Modifier.padding(start = startMargin, end = endMargin),
                     allowSwipeToExpandChildren = isScrimAtRest,
+                    // The whole panel has one colour
+                    shouldDrawScrimBackground = false,
                     animatedScrimCornerRadius = { animatedScrimCornerRadius },
                     scrollableContent = {
                         Box(
@@ -995,6 +1001,8 @@ private fun ContentScope.SplitShade(
                 ScrollingNotificationPanel(
                     tag = "$tag.Split",
                     shadeSession = shadeSession,
+                    // The whole panel has one colour
+                    shouldDrawScrimBackground = false,
                     stackScrollView = notificationStackScrollView,
                     viewModel = notificationsPlaceholderViewModel,
                     jankMonitor = jankMonitor,

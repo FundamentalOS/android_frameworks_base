@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 FundamentalOS
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Over shade_scrim. About as bright as a blurred wallpaper on it, so that it changes the hue only. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@android:color/system_accent1_700" android:alpha="0.4" />
+</selector>

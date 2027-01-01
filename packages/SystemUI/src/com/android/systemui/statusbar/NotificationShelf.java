@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2016 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -987,7 +988,7 @@ public class NotificationShelf extends ActivatableNotificationView {
             iconState.setAlpha(1.0f, "shelf icon staying");
             iconState.hidden = false;
         }
-        int backgroundColor = getBackgroundColorWithoutTint();
+        int backgroundColor = getColorForContrast(getBackgroundColorWithoutTint());
         int shelfColor = icon.getContrastedStaticDrawableColor(backgroundColor);
         if (row.isShowingIcon() && shelfColor != StatusBarIconView.NO_COLOR) {
             int iconColor = row.getOriginalIconColor();

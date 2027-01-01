@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2014 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -46,6 +47,7 @@ import com.android.systemui.common.shared.colors.SurfaceEffectColors;
 import com.android.systemui.dump.util.DumpUtilsKt;
 import com.android.systemui.res.R;
 import com.android.systemui.shade.TouchLogger;
+import com.android.systemui.shade.ui.ShadeColors;
 import com.android.systemui.statusbar.NotificationShelf;
 import com.android.systemui.statusbar.notification.FakeShadowView;
 import com.android.systemui.statusbar.notification.NotificationUtils;
@@ -104,6 +106,8 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     private float mAppearAnimationTranslation;
     protected int mNormalColor;
     protected int mOpaqueColor;
+    /** On the blurred shade. The lock screen has {@link #mNormalColor} instead. */
+    private int mCardColor;
     private long mLastActionUpTimeNs;
 
     private float mNormalBackgroundVisibilityAmount;
@@ -162,6 +166,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
 
     protected void updateColors() {
         mNormalColor = SurfaceEffectColors.surfaceEffect1(getContext());
+        mCardColor = ShadeColors.notificationCard(getContext());
         mOpaqueColor = mContext.getColor(
                 com.android.internal.R.color.materialColorSurfaceContainer);
         mTintedRippleColor = mContext.getColor(
@@ -768,7 +773,10 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
         if (withTint && mBgTint != NO_COLOR) {
             return mBgTint;
         } else {
-            return usesTransparentBackground() ? mNormalColor : mOpaqueColor;
+            if (!usesTransparentBackground()) {
+                return mOpaqueColor;
+            }
+            return mOnKeyguard ? mNormalColor : mCardColor;
         }
     }
 
@@ -830,6 +838,14 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
 
     public int getBackgroundColorWithoutTint() {
         return calculateBgColor(false /* withTint */, false /* withOverride */);
+    }
+
+    /**
+     * The color that text and icons need contrast with if the background has this one. The card on
+     * the blurred shade is hardly more than a tint, which says nothing about how bright it looks.
+     */
+    protected int getColorForContrast(int backgroundColor) {
+        return backgroundColor == mCardColor ? mOpaqueColor : backgroundColor;
     }
 
     public int getCurrentBackgroundTint() {

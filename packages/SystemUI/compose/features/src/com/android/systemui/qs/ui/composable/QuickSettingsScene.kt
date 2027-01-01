@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -104,6 +105,7 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.Scene
 import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.shade.ui.composable.CollapsedShadeHeader
+import com.android.systemui.shade.ui.ShadePanelColors
 import com.android.systemui.shade.ui.composable.ExpandedShadeHeader
 import com.android.systemui.shade.ui.composable.ShadePanelScrim
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
@@ -167,18 +169,20 @@ constructor(
 
         LaunchedEffectWithLifecycle(key1 = Unit) { viewModel.detectShadeModeChanges() }
 
-        QuickSettingsScene(
-            notificationStackScrollView = notificationStackScrollView.get(),
-            viewModel = viewModel,
-            headerViewModel = viewModel.qsContainerViewModel.shadeHeaderViewModel,
-            notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
-            modifier =
-                modifier
-                    .graphicsLayer { alpha = contentAlpha }
-                    .thenIf(brightnessMirrorShowing) { Modifier.gesturesDisabled() },
-            shadeSession = shadeSession,
-            jankMonitor = jankMonitor,
-        )
+        ShadePanelColors {
+            QuickSettingsScene(
+                notificationStackScrollView = notificationStackScrollView.get(),
+                viewModel = viewModel,
+                headerViewModel = viewModel.qsContainerViewModel.shadeHeaderViewModel,
+                notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
+                modifier =
+                    modifier
+                        .graphicsLayer { alpha = contentAlpha }
+                        .thenIf(brightnessMirrorShowing) { Modifier.gesturesDisabled() },
+                shadeSession = shadeSession,
+                jankMonitor = jankMonitor,
+            )
+        }
     }
 
     companion object {
@@ -359,6 +363,8 @@ private fun ContentScope.QuickSettingsScene(
                 }
 
             ScrollingNotificationPanel(
+                // The whole panel has one colour
+                shouldDrawScrimBackground = false,
                 tag = "QSScene",
                 shadeSession = shadeSession,
                 stackScrollView = notificationStackScrollView,

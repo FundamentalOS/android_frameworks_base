@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
  * Copyright (c) 2006, The Android Open Source Project
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -1323,8 +1323,8 @@
     <!-- Blur radius of the Notification Shade content (notifications, footer, shelf) -->
     <dimen name="max_shade_content_blur_radius">@dimen/max_window_blur_radius</dimen>
 
-    <!-- Blur radius behind Notification Shade -->
-    <dimen name="max_shade_window_blur_radius">34dp</dimen>
+    <!-- Blur radius behind Notification Shade, and behind a slider while it is dragged -->
+    <dimen name="max_shade_window_blur_radius">104dp</dimen>
 
     <!-- Blur radius for bottomsheet dialogs !-->
     <dimen name="bottomsheet_blur_radius">34dp</dimen>

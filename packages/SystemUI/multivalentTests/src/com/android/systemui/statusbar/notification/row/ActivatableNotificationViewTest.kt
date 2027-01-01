@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -35,6 +36,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.colors.SurfaceEffectColors
 import com.android.systemui.res.R
 import com.android.systemui.runOnMainThreadAndWaitForIdleSync
+import com.android.systemui.shade.ui.ShadeColors
 import com.android.systemui.statusbar.notification.FakeShadowView
 import com.android.systemui.statusbar.notification.NotificationUtils
 import com.android.systemui.statusbar.notification.SourceType
@@ -58,6 +60,7 @@ class ActivatableNotificationViewTest : SysuiTestCase() {
     @ColorInt private var mNormalColor = 0
     @ColorInt private var mOpaqueColor = 0
     @ColorInt private var mSurfaceEffectColor = 0
+    @ColorInt private var mCardColor = 0
 
     private val finalWidth = 1000
     private val finalHeight = 200
@@ -104,6 +107,7 @@ class ActivatableNotificationViewTest : SysuiTestCase() {
             mContext.getColor(com.android.internal.R.color.materialColorSurfaceContainerHigh)
         mOpaqueColor = mContext.getColor(com.android.internal.R.color.materialColorSurfaceContainer)
         mSurfaceEffectColor = SurfaceEffectColors.surfaceEffect1(mContext)
+        mCardColor = ShadeColors.notificationCard(mContext)
     }
 
     @After
@@ -140,7 +144,7 @@ class ActivatableNotificationViewTest : SysuiTestCase() {
         // Verify that the blur background is not present.
         mView.setIsBlurSupported(true)
         mView.updateBackgroundColors()
-        assertThat(mView.currentBackgroundTint).isEqualTo(mSurfaceEffectColor)
+        assertThat(mView.currentBackgroundTint).isEqualTo(mCardColor)
         assertThat(mView.hasBlur()).isFalse()
 
         mView.setOnKeyguard(true)

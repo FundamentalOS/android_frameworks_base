@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2014 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -1563,7 +1564,8 @@ public class NotificationContentView extends FrameLayout implements Notification
                 }
             }
             if (result.mView != null) {
-                int backgroundColor = mContainingNotification.getCurrentBackgroundTint();
+                int backgroundColor = mContainingNotification.getColorForContrast(
+                        mContainingNotification.getCurrentBackgroundTint());
                 boolean colorized = mSbn.getNotification().isColorized();
                 result.mView.setBackgroundTintColor(backgroundColor, colorized);
             }
@@ -1832,7 +1834,7 @@ public class NotificationContentView extends FrameLayout implements Notification
             smartReplyView.addPreInflatedButtons(
                     inflatedSmartReplyViewHolder.getSmartSuggestionButtons());
             // Ensure the colors of the smart suggestion buttons are up-to-date.
-            int backgroundColor = row.getCurrentBackgroundTint();
+            int backgroundColor = row.getColorForContrast(row.getCurrentBackgroundTint());
             boolean colorized = sbn.getNotification().isColorized();
             smartReplyView.setBackgroundTintColor(backgroundColor, colorized);
             smartReplyContainer.setVisibility(View.VISIBLE);
