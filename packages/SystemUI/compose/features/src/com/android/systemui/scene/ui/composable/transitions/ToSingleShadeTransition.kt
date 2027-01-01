@@ -24,7 +24,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.Easings
-import com.android.compose.animation.scene.Edge
 import com.android.compose.animation.scene.TransitionBuilder
 import com.android.compose.animation.scene.transformation.seekSharedElementToOffsetUntilRelease
 import com.android.systemui.notifications.ui.composable.Notifications
@@ -63,10 +62,11 @@ fun TransitionBuilder.toSingleShadeTransition(
     fade(Shade.Elements.BackgroundScrim)
 
     if (!isLargeScreenPortrait) {
-        // The notifications have no background that the tiles could come out from behind.
-        translate(QuickSettings.Elements.QuickQuickSettingsAndMedia, y = -QuickSettingsDistance)
+        // The notifications have no background that the tiles could come out from behind. Let both
+        // move together, or the notifications would cut through the tiles on their way down.
+        translate(QuickSettings.Elements.QuickQuickSettingsAndMedia, y = -ContentDistance)
+        translate(Notifications.Elements.NotificationScrim, y = -ContentDistance)
         fractionRange(end = .6f) { fade(QuickSettings.Elements.QuickQuickSettingsAndMedia) }
-        translate(Notifications.Elements.NotificationScrim, Edge.Top, false)
         fractionRange(start = .42f, easing = Easings.Legacy) {
             fade(Notifications.Elements.StackPlaceholder)
             fade(Notifications.Elements.EmptyShadeContent)
@@ -82,4 +82,4 @@ fun TransitionBuilder.toSingleShadeTransition(
 }
 
 private val DefaultDuration = 500.milliseconds
-private val QuickSettingsDistance = 32.dp
+private val ContentDistance = 32.dp

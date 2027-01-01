@@ -60,7 +60,8 @@ fun TransitionBuilder.toQuickSettingsSceneTransition(
         Elements.QuickSettingsContent,
         y = -expandedHeaderHeight - BrightnessSliderDimensions.Default.thumbHeight,
     )
-    translate(Notifications.Elements.NotificationScrim, Edge.Top, false)
+    // The notifications stay where they end, below the screen. Without a background they would only
+    // cut through the tiles on their way there.
     translate(QuickSettingsScene.Companion.InternalScenes.Edit.rootElementKey, Edge.Top, true)
 
     // We need to make sure that tiles are transitioned-in in some way so that they are not visible
