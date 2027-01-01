@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -41,6 +42,7 @@ import java.lang.ref.Cleaner;
 import java.lang.ref.WeakReference;
 import java.util.Comparator;
 import java.util.TreeSet;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Retrieve or request app snapshots in system.
@@ -378,6 +380,13 @@ public class TaskSnapshotManager {
             final int taskId = tracker.mTaskId;
             final SingleTaskTracker taskTracker = mSnapshotTrackers.get(taskId);
             if (taskTracker == null) {
+                // Nothing tracks the task anymore, the buffer of this snapshot is still open.
+                final TaskSnapshot snapshot = tracker.mSnapshot.get();
+                final int remainReference = tracker.decreaseReference();
+                if (snapshot != null && (forceRemove || remainReference <= 0)) {
+                    snapshot.setSnapshotTracker(null);
+                    snapshot.closeBuffer();
+                }
                 return;
             }
             taskTracker.stopTrack(tracker, forceRemove);
@@ -421,7 +430,10 @@ public class TaskSnapshotManager {
                     } else if (s1.mCaptureTime > s2.mCaptureTime) {
                         return -1;
                     }
-                    return 0;
+                    // Two copies of one snapshot have the same capture time, for example the one
+                    // that is returned by taking a snapshot, and the one that the listener gets
+                    // for it. Both have to be tracked, or the second one is never closed.
+                    return Long.compare(s2.mSequence, s1.mSequence);
                 }
             };
 
@@ -496,11 +508,14 @@ public class TaskSnapshotManager {
     // Tracking the snapshot usage, call getStackTrace() to know where it was created.
     static class SnapshotTracker extends AndroidRuntimeException {
         private static final int ROOT_STACK_TRACE_COUNT = 4;
+        private static final AtomicLong sNextSequence = new AtomicLong();
         final int mTaskId;
         final long mSnapshotId;
         final long mCaptureTime;
         final boolean mIsLowResolution;
         final WeakReference<TaskSnapshot> mSnapshot;
+        // Tells trackers of snapshots with the same capture time apart
+        final long mSequence = sNextSequence.getAndIncrement();
         int mReferenceCount;
 
         SnapshotTracker(int taskId, TaskSnapshot snapshot, int referenceCount) {
