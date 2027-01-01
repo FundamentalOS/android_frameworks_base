@@ -125,6 +125,7 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.DualShadeEducationElement
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.ShadeDimens
+import com.android.systemui.shade.highlight.ui.compose.ShadeHighlightLine
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.statusbar.phone.StatusBarLocation
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
@@ -444,13 +445,35 @@ fun ContentScope.ExpandedShadeHeader(
                         textColor = textColor,
                     )
                 }
-                HeaderLine(viewModel.lunarDate.orEmpty(), LocalPanelColors.current.secondary)
+                LastLine(viewModel)
             }
         }
     }
 }
 
 private const val MaxFontScale = 1.2f
+
+/**
+ * Here the text at the start is short, and what is at the end may need all the room that is left.
+ */
+@Composable
+private fun LastLine(viewModel: ShadeHeaderViewModel) {
+    Row(
+        Modifier.fillMaxWidth().height(ShadeHeader.Dimensions.LineHeight),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        viewModel.lunarDate?.let {
+            Text(it, style = headerTextStyle(15f, LocalPanelColors.current.secondary), maxLines = 1)
+        }
+        ShadeHighlightLine(
+            viewModel.highlight,
+            headerTextStyle(15f, LocalPanelColors.current.ink),
+            viewModel::onHighlightClicked,
+            Modifier.weight(1f),
+        )
+    }
+}
 
 /** What is at the end belongs to the text at the start: both are centred in the same line. */
 @Composable

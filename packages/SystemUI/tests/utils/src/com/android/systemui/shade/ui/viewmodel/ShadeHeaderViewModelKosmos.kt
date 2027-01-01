@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -30,6 +31,7 @@ import com.android.systemui.scene.domain.interactor.dualShadeEducationInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.domain.interactor.privacyChipInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
+import com.android.systemui.shade.highlight.domain.interactor.shadeHighlightInteractor
 import com.android.systemui.statusbar.phone.domain.interactor.shadeDarkIconInteractor
 import com.android.systemui.statusbar.phone.ui.StatusBarIconController
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.batteryViewModelAlwaysShowPercentFactory
@@ -44,39 +46,42 @@ import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.systemStatu
 import com.android.systemui.statusbar.ui.systemBarUtilsState
 import org.mockito.kotlin.mock
 
-val Kosmos.shadeHeaderViewModelFactory: ShadeHeaderViewModel.Factory by Kosmos.Fixture {
-    object : ShadeHeaderViewModel.Factory {
-        override fun create(ignoreTestHarness: Boolean): ShadeHeaderViewModel {
-            return ShadeHeaderViewModel(
-                activityStarter = activityStarter,
-                sceneInteractor = sceneInteractor,
-                shadeInteractor = shadeInteractor,
-                carrierTextInteractor = fakeCarrierTextInteractor,
-                shadeDarkIconInteractor = shadeDarkIconInteractor,
-                mobileIconsInteractor = mobileIconsInteractor,
-                mobileIconsViewModel = { mobileIconsViewModel },
-                privacyChipInteractor = privacyChipInteractor,
-                perDisplaySubcomponentRepo = displaySubcomponentPerDisplayRepository,
-                context = applicationContext,
-                clockInteractor = clockInteractor,
-                clockViewModelFactory = clockViewModelFactory,
-                statusBarIconController = mock<StatusBarIconController>(),
-                batteryViewModelFactory = batteryViewModelAlwaysShowPercentFactory,
-                kairosNetwork = kairos,
-                mobileIconsViewModelKairos = { mobileIconsViewModelKairos },
-                dualShadeEducationInteractor = dualShadeEducationInteractor,
-                desktopInteractor = desktopInteractor,
-                agentIconComposer = agentIconComposer,
-                agentIconViewModel = agentIconViewModel,
-                systemStatusIconsViewModelFactory = systemStatusIconsViewModelFactory,
-                systemBarUtilsState = systemBarUtilsState,
-                collapsedShadeHeaderStatusIconBlocklistInteractor =
-                    collapsedShadeHeaderStatusIconBlocklistInteractor,
-                expandedShadeHeaderStatusIconBlocklistInteractor =
-                    expandedShadeHeaderStatusIconBlocklistInteractor,
-                emptySystemStatusIconBlocklistInteractor = emptySystemStatusIconBlocklistInteractor,
-                ignoreTestHarness = true,
-            )
+val Kosmos.shadeHeaderViewModelFactory: ShadeHeaderViewModel.Factory by
+    Kosmos.Fixture {
+        object : ShadeHeaderViewModel.Factory {
+            override fun create(ignoreTestHarness: Boolean): ShadeHeaderViewModel {
+                return ShadeHeaderViewModel(
+                    activityStarter = activityStarter,
+                    sceneInteractor = sceneInteractor,
+                    shadeInteractor = shadeInteractor,
+                    carrierTextInteractor = fakeCarrierTextInteractor,
+                    shadeDarkIconInteractor = shadeDarkIconInteractor,
+                    mobileIconsInteractor = mobileIconsInteractor,
+                    mobileIconsViewModel = { mobileIconsViewModel },
+                    privacyChipInteractor = privacyChipInteractor,
+                    perDisplaySubcomponentRepo = displaySubcomponentPerDisplayRepository,
+                    context = applicationContext,
+                    clockInteractor = clockInteractor,
+                    highlightInteractor = shadeHighlightInteractor,
+                    clockViewModelFactory = clockViewModelFactory,
+                    statusBarIconController = mock<StatusBarIconController>(),
+                    batteryViewModelFactory = batteryViewModelAlwaysShowPercentFactory,
+                    kairosNetwork = kairos,
+                    mobileIconsViewModelKairos = { mobileIconsViewModelKairos },
+                    dualShadeEducationInteractor = dualShadeEducationInteractor,
+                    desktopInteractor = desktopInteractor,
+                    agentIconComposer = agentIconComposer,
+                    agentIconViewModel = agentIconViewModel,
+                    systemStatusIconsViewModelFactory = systemStatusIconsViewModelFactory,
+                    systemBarUtilsState = systemBarUtilsState,
+                    collapsedShadeHeaderStatusIconBlocklistInteractor =
+                        collapsedShadeHeaderStatusIconBlocklistInteractor,
+                    expandedShadeHeaderStatusIconBlocklistInteractor =
+                        expandedShadeHeaderStatusIconBlocklistInteractor,
+                    emptySystemStatusIconBlocklistInteractor =
+                        emptySystemStatusIconBlocklistInteractor,
+                    ignoreTestHarness = true,
+                )
+            }
         }
     }
-}

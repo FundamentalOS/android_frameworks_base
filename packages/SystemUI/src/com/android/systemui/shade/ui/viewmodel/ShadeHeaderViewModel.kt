@@ -47,6 +47,8 @@ import com.android.systemui.scene.shared.model.TransitionKeys.SlightlyFasterShad
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.PrivacyChipInteractor
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
+import com.android.systemui.shade.highlight.domain.interactor.ShadeHighlightInteractor
+import com.android.systemui.shade.highlight.shared.model.ShadeHighlight
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
 import com.android.systemui.statusbar.phone.domain.interactor.ShadeDarkIconInteractor
@@ -92,6 +94,7 @@ constructor(
     private val perDisplaySubcomponentRepo: PerDisplayRepository<SystemUIDisplaySubcomponent>,
     @ShadeDisplayAware private val context: Context,
     private val clockInteractor: ClockInteractor,
+    private val highlightInteractor: ShadeHighlightInteractor,
     clockViewModelFactory: ClockViewModel.Factory,
     val statusBarIconController: StatusBarIconController,
     val batteryViewModelFactory: BatteryViewModel.AlwaysShowPercent.Factory,
@@ -113,6 +116,9 @@ constructor(
 
     /** Month and day in the Chinese calendar, or null where it is not used. */
     val lunarDate: String? by clockInteractor.lunarDate.hydratedStateOf(initialValue = null)
+
+    /** What is most worth telling now, or null if there is nothing. */
+    val highlight: ShadeHighlight? by highlightInteractor.highlight.hydratedStateOf()
 
     /** True if there is exactly one mobile connection. */
     val isSingleCarrier: Boolean by
@@ -217,6 +223,8 @@ constructor(
         desktopInteractor.useDesktopStatusBar.hydratedStateOf(
             initialValue = desktopInteractor.useDesktopStatusBar.value
         )
+
+    fun onHighlightClicked(highlight: ShadeHighlight) = highlightInteractor.open(highlight)
 
     /** Notifies that the privacy chip was clicked. */
     fun onPrivacyChipClicked(privacyChip: AbstractOngoingPrivacyChip) {
