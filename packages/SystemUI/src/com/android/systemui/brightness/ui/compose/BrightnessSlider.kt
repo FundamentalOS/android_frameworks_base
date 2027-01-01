@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,8 +23,10 @@ import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -43,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -242,6 +246,27 @@ private fun Modifier.sliderBackground(
         drawRoundRect(color = color, topLeft = offset, size = newSize, cornerRadius = cornerRadius)
     }
 }
+
+/**
+ * How opaque the content around the brightness slider is. It fades out while the slider is dragged,
+ * to show what is behind it.
+ */
+@Composable
+fun animateMirrorContentAlpha(isMirrorShowing: Boolean): State<Float> =
+    animateFloatAsState(
+        targetValue = if (isMirrorShowing) 0f else 1f,
+        label = "alphaAnimationBrightnessMirrorContentHiding",
+    )
+
+/** How much of the blur behind the window is left. It goes as well while the slider is dragged. */
+@Composable
+fun animateMirrorBlurProgress(isMirrorShowing: Boolean): State<Float> =
+    animateFloatAsState(
+        targetValue = if (isMirrorShowing) 0f else 1f,
+        animationSpec =
+            spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioNoBouncy),
+        label = "blurAnimationBrightnessMirror",
+    )
 
 @Composable
 fun BrightnessSliderContainer(

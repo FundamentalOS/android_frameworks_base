@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,8 +23,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,8 +34,6 @@ import androidx.compose.ui.draganddrop.DragAndDropTransferData
 import androidx.compose.ui.draganddrop.mimeTypes
 import androidx.compose.ui.draganddrop.toAndroidDragEvent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.toRect
 import com.android.systemui.common.ui.compose.gestures.detectDragGesturesByPointerType
 import com.android.systemui.qs.panels.shared.model.SizedTile
 import com.android.systemui.qs.panels.ui.viewmodel.EditTileViewModel
@@ -54,7 +51,8 @@ interface DragAndDropState {
 
     fun onStarted(cell: SizedTile<EditTileViewModel>, dragType: DragType)
 
-    fun onTargeting(target: Int, insertAfter: Boolean)
+    /** The middle of the dragged tile is at this [column] and [row], in cells from the corner. */
+    fun onTargeting(column: Float, row: Float)
 
     fun onMoved(offset: Offset)
 
@@ -105,21 +103,20 @@ fun Modifier.dragAndDropRemoveZone(
 }
 
 /**
- * Registers a tile list as a [DragAndDropTarget] to receive drop events. Use this on the lazy tile
- * grid to receive drag and drops events.
+ * Registers a tile list as a [DragAndDropTarget] to receive drop events. Use this on the tile grid
+ * to receive drag and drops events.
  *
- * @param gridState The [LazyGridState] of the tile list
- * @param contentOffset The [Offset] of the tile list
+ * @param toCells Turns a position in the window into cells from the corner of the tile list
  * @param dragAndDropState The [DragAndDropState] using the tiles list
  * @param onDrop Callback when a tile is dropped
  */
 @Composable
 fun Modifier.dragAndDropTileList(
-    gridState: LazyGridState,
-    contentOffset: () -> Offset,
+    toCells: (Offset) -> Offset,
     dragAndDropState: DragAndDropState,
     onDrop: (TileSpec) -> Unit,
 ): Modifier {
+    val currentToCells by rememberUpdatedState(toCells)
     val target =
         remember(dragAndDropState) {
             object : DragAndDropTarget {
@@ -138,17 +135,8 @@ fun Modifier.dragAndDropTileList(
                     val offset = event.toOffset()
                     dragAndDropState.onMoved(offset)
 
-                    // Drag offset relative to the list's top left corner
-                    val relativeDragOffset = offset - contentOffset()
-                    val targetItem =
-                        gridState.layoutInfo.visibleItemsInfo.firstOrNull { item ->
-                            // Check if the drag is on this item
-                            IntRect(item.offset, item.size).toRect().contains(relativeDragOffset)
-                        }
-
-                    targetItem?.let {
-                        dragAndDropState.onTargeting(it.index, insertAfter(it, relativeDragOffset))
-                    }
+                    val cells = currentToCells(offset)
+                    dragAndDropState.onTargeting(column = cells.x, row = cells.y)
                 }
 
                 override fun onDrop(event: DragAndDropEvent): Boolean {
@@ -174,13 +162,6 @@ fun Modifier.dragAndDropTileList(
 
 private fun DragAndDropEvent.toOffset(): Offset {
     return toAndroidDragEvent().run { Offset(x, y) }
-}
-
-private fun insertAfter(item: LazyGridItemInfo, offset: Offset): Boolean {
-    // We want to insert the tile after the target if we're aiming at the end of a large tile
-    // TODO(ostonge): Verify this behavior in RTL
-    val itemCenter = item.offset.x + item.size.width * .5
-    return item.span != 1 && offset.x > itemCenter
 }
 
 @OptIn(ExperimentalFoundationApi::class)

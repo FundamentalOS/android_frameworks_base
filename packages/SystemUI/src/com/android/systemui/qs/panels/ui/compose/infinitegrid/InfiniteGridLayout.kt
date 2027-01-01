@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,14 +19,15 @@ package com.android.systemui.qs.panels.ui.compose.infinitegrid
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -35,25 +37,32 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastMap
+import androidx.compose.ui.util.fastForEachIndexed
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ContentScope
+import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.grid.ui.compose.VerticalSpannedGrid
 import com.android.systemui.haptics.msdl.qs.TileHapticsViewModel
 import com.android.systemui.lifecycle.rememberViewModel
-import com.android.systemui.qs.panels.shared.model.SizedTileImpl
+import com.android.systemui.qs.panels.shared.model.SliderTiles
+import com.android.systemui.qs.panels.shared.model.sizedTile
 import com.android.systemui.qs.panels.ui.compose.EditTileListState
 import com.android.systemui.qs.panels.ui.compose.PaginatableGridLayout
+import com.android.systemui.qs.panels.ui.compose.TileGridLayout
 import com.android.systemui.qs.panels.ui.compose.TileListener
-import com.android.systemui.qs.panels.ui.compose.bounceableInfo
-import com.android.systemui.qs.panels.ui.viewmodel.BounceableTileViewModel
+import com.android.systemui.qs.panels.ui.compose.tileSlots
 import com.android.systemui.qs.panels.ui.viewmodel.DetailsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeHapticsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.EditTileViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.IconTilesViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.InfiniteGridViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.SliderTileViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TextFeedbackContentViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.pipeline.shared.TileSpec
@@ -76,6 +85,7 @@ constructor(
     private val tileHapticsViewModelFactory: TileHapticsViewModel.Factory,
     private val shadeModeInteractor: ShadeModeInteractor,
     private val editModeHapticsViewModel: EditModeHapticsViewModel,
+    private val sliderTileViewModelFactory: SliderTileViewModel.Factory,
 ) : PaginatableGridLayout {
 
     @Composable
@@ -83,6 +93,7 @@ constructor(
         tiles: List<TileViewModel>,
         modifier: Modifier,
         listening: () -> Boolean,
+        isVisible: () -> Boolean,
         enableRevealEffect: Boolean,
     ) {
         val viewModel =
@@ -102,47 +113,69 @@ constructor(
         // Tiles or largeTiles may be updated while this is composed, so listen to any changes
         val sizedTiles =
             remember(tiles, largeTiles, largeTilesSpan) {
-                tiles.map {
-                    SizedTileImpl(it, if (largeTiles.contains(it.spec)) largeTilesSpan else 1)
-                }
+                tiles.map { sizedTile(it, it.spec, largeTiles, largeTilesSpan) }
             }
         val squishiness by viewModel.squishinessViewModel.squishiness.collectAsStateWithLifecycle()
-        val scope = rememberCoroutineScope()
-
-        val bounceables =
-            remember(sizedTiles) { List(sizedTiles.size) { BounceableTileViewModel() } }
-        val spans by remember(sizedTiles) { derivedStateOf { sizedTiles.fastMap { it.width } } }
-        VerticalSpannedGrid(
+        val (slots, rows) = remember(sizedTiles, columns) { tileSlots(sizedTiles, columns) }
+        TileGridLayout(
             columns = columns,
-            columnSpacing = dimensionResource(R.dimen.qs_tile_margin_horizontal),
-            rowSpacing = dimensionResource(R.dimen.qs_tile_margin_vertical),
-            spans = spans,
-            keys = { sizedTiles[it].tile.spec },
-            modifier = modifier,
-        ) { spanIndex, column, isFirstInColumn, isLastInColumn ->
-            val it = sizedTiles[spanIndex]
-
-            Element(it.tile.spec.toElementKey(enableRevealEffect), Modifier) {
-                Tile(
-                    tile = it.tile,
-                    iconOnly = iconTilesViewModel.isIconTile(it.tile.spec),
-                    squishiness = { squishiness },
-                    tileHapticsViewModelFactory = tileHapticsViewModelFactory,
-                    coroutineScope = scope,
-                    bounceableInfo =
-                        bounceables.bounceableInfo(
-                            it,
-                            index = spanIndex,
-                            column = column,
-                            columns = columns,
-                            isFirstInRow = isFirstInColumn,
-                            isLastInRow = isLastInColumn,
-                        ),
-                    detailsViewModel = detailsViewModel,
-                    isVisible = listening,
-                    requestToggleTextFeedback = textFeedbackViewModel::requestShowFeedback,
-                    enableRevealEffect = enableRevealEffect,
-                )
+            rows = { rows.toFloat() },
+            spacing = dimensionResource(R.dimen.qs_tile_margin_horizontal),
+            maxCellHeight = CommonTileDefaults.TileHeight,
+            modifier = modifier.semantics { collectionInfo = CollectionInfo(sizedTiles.size, 1) },
+        ) {
+            sizedTiles.fastForEachIndexed { index, it ->
+                key(it.tile.spec) {
+                    Box(
+                        slots[index].semantics {
+                            collectionItemInfo = CollectionItemInfo(index, 1, 0, 1)
+                        }
+                    ) {
+                        ElementWithValues(it.tile.spec.toElementKey(enableRevealEffect), Modifier) {
+                            val slot = slots[index]
+                            val corners =
+                                animateElementTileCorners(
+                                    tileCorners(
+                                        it,
+                                        row = slot.row().toInt(),
+                                        column = slot.column().toInt(),
+                                        rows = rows,
+                                        columns = columns,
+                                    )
+                                )
+                            content {
+                                if (it.tile.spec in SliderTiles) {
+                                    val slider =
+                                        rememberViewModel(
+                                            traceName = "InfiniteGridLayout.SliderTile",
+                                            key = it.tile.spec,
+                                        ) {
+                                            sliderTileViewModelFactory.create(it.tile.spec)
+                                        }
+                                    SliderTile(
+                                        slider,
+                                        isSettled = {
+                                            layoutState.transitionState is TransitionState.Idle
+                                        },
+                                    )
+                                } else {
+                                    Tile(
+                                        tile = it.tile,
+                                        iconOnly = iconTilesViewModel.isIconTile(it.tile.spec),
+                                        corners = { corners.value },
+                                        squishiness = { squishiness },
+                                        tileHapticsViewModelFactory = tileHapticsViewModelFactory,
+                                        detailsViewModel = detailsViewModel,
+                                        isVisible = isVisible,
+                                        requestToggleTextFeedback =
+                                            textFeedbackViewModel::requestShowFeedback,
+                                        enableRevealEffect = enableRevealEffect,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -293,7 +326,9 @@ constructor(
                     dialogDelegate.showDialog()
                 }
                 is EditAction.ResizeTile -> {
-                    iconTilesViewModel.resize(action.tileSpec, action.toIcon)
+                    if (action.tileSpec !in SliderTiles) {
+                        iconTilesViewModel.resize(action.tileSpec, action.toIcon)
+                    }
                 }
                 is EditAction.SetTiles -> {
                     onSetTiles(action.tileSpecs)

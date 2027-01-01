@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -73,7 +74,7 @@ class EditTileListStateTest : SysuiTestCase() {
         kosmos.runTest {
             val cell = underTest.tiles[5] as TileGridCell
             underTest.onStarted(cell, DragType.Add)
-            underTest.onTargeting(3, false)
+            underTest.onTargeting(column = 3.5f, row = .5f)
 
             // Tile E goes to index 3
             // [ a ] [ b ] [ c ] [ e ]
@@ -91,7 +92,7 @@ class EditTileListStateTest : SysuiTestCase() {
             val draggedCell = underTest.tiles[5] as TileGridCell
 
             underTest.onStarted(draggedCell, DragType.Add)
-            underTest.onTargeting(4, true)
+            underTest.onTargeting(column = 2.5f, row = 1.5f)
 
             // Tile E goes to the right side of tile D, list is unchanged
             // [ a ] [ b ] [ c ] [ X ]
@@ -103,7 +104,7 @@ class EditTileListStateTest : SysuiTestCase() {
             assertThat(fakeMSDLPlayer.tokensPlayed.size).isEqualTo(1)
             assertThat(fakeMSDLPlayer.latestTokenPlayed).isEqualTo(MSDLToken.LONG_PRESS)
 
-            underTest.onTargeting(4, false)
+            underTest.onTargeting(column = 3.5f, row = .5f)
 
             // Tile E goes to the left side of tile D, they swap positions
             // [ a ] [ b ] [ c ] [ e ]
@@ -121,7 +122,7 @@ class EditTileListStateTest : SysuiTestCase() {
             val newTile = SizedTileImpl(createEditTile("newTile"), 2)
 
             underTest.onStarted(newTile, DragType.Add)
-            underTest.onTargeting(5, false)
+            underTest.onTargeting(column = 3f, row = 1.5f)
 
             // New tile goes to index 5
             // [ a ] [ b ] [ c ] [ X ]

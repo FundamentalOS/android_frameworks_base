@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,10 +26,9 @@ import com.android.systemui.media.controls.ui.controller.MediaHierarchyManager.C
 import com.android.systemui.media.remedia.ui.compose.MediaUiBehavior
 import com.android.systemui.media.remedia.ui.viewmodel.MediaCarouselVisibility
 import com.android.systemui.qs.panels.domain.interactor.QuickQuickSettingsRowInteractor
-import com.android.systemui.qs.panels.shared.model.SizedTileImpl
-import com.android.systemui.qs.panels.shared.model.splitInRowsSequence
+import com.android.systemui.qs.panels.shared.model.sizedTile
+import com.android.systemui.qs.panels.shared.model.splitInPages
 import com.android.systemui.qs.pipeline.domain.interactor.CurrentTilesInteractor
-import com.android.systemui.qs.pipeline.shared.TileSpec
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.coroutineScope
@@ -44,6 +44,7 @@ constructor(
     val squishinessViewModel: TileSquishinessViewModel,
     iconTilesViewModel: IconTilesViewModel,
     val tileHapticsViewModelFactory: TileHapticsViewModel.Factory,
+    val sliderTileViewModelFactory: SliderTileViewModel.Factory,
 ) : HydratedActivatable() {
 
     private val qsColumnsViewModel = qsColumnsViewModelFactory.create(LOCATION_QQS, mediaUiBehavior)
@@ -75,8 +76,17 @@ constructor(
 
     val tileViewModels by derivedStateOf {
         currentTiles
-            .map { SizedTileImpl(TileViewModel(it.tile, it.spec, it.expandable), it.spec.width()) }
-            .let { splitInRowsSequence(it, columns).take(rows).toList().flatten() }
+            .map {
+                sizedTile(
+                    TileViewModel(it.tile, it.spec, it.expandable),
+                    it.spec,
+                    largeTiles,
+                    largeTilesSpan,
+                )
+            }
+            // In landscape there may be a single row, in which no slider fits
+            .filter { it.height <= rows }
+            .let { splitInPages(it, columns, rows).firstOrNull().orEmpty() }
     }
 
     override suspend fun onActivated() {
@@ -90,8 +100,6 @@ constructor(
     interface Factory {
         fun create(): QuickQuickSettingsViewModel
     }
-
-    private fun TileSpec.width(): Int = if (largeTiles.contains(this)) largeTilesSpan else 1
 
     companion object {
         /** Behavior of the media carousel in quick quick settings */

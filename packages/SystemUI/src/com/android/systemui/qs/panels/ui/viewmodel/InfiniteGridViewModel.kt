@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,12 +21,11 @@ import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.Hydrator
 import com.android.systemui.media.controls.ui.controller.MediaHierarchyManager.Companion.LOCATION_QS
 import com.android.systemui.qs.panels.domain.interactor.QsShadeComponentsInteractor
-import com.android.systemui.qs.panels.shared.model.SizedTileImpl
+import com.android.systemui.qs.panels.shared.model.sizedTile
+import com.android.systemui.qs.panels.shared.model.splitInPages
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTab
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTabs
 import com.android.systemui.qs.panels.ui.dialog.QSResetDialogDelegate
-import com.android.systemui.qs.panels.ui.viewmodel.PaginatableViewModel.Companion.splitInRows
-import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -71,18 +71,14 @@ constructor(
             )
 
     override fun splitIntoPages(tiles: List<TileViewModel>, rows: Int): List<List<TileViewModel>> {
-        return splitInRows(
-                tiles.map { SizedTileImpl(it, widthOf(it.spec)) },
+        val largeTiles = iconTilesViewModel.largeTilesState.value
+        val largeSpan = columnsWithMediaViewModel.largeSpan
+        return splitInPages(
+                tiles.map { sizedTile(it, it.spec, largeTiles, largeSpan) },
                 columnsWithMediaViewModel.columns,
+                rows,
             )
-            .chunked(rows)
-            .map { it.flatten().map { it.tile } }
-    }
-
-    private fun widthOf(spec: TileSpec): Int {
-        return if (iconTilesViewModel.largeTilesState.value.contains(spec))
-            columnsWithMediaViewModel.largeSpan
-        else 1
+            .map { page -> page.map { it.tile } }
     }
 
     override suspend fun onActivated(): Nothing {

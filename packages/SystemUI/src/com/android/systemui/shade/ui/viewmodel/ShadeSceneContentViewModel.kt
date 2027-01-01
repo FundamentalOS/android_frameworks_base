@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,6 +21,7 @@ import androidx.annotation.FloatRange
 import androidx.lifecycle.LifecycleOwner
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.systemui.brightness.domain.interactor.BrightnessMirrorShowingInteractor
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.keyguard.ui.transitions.BlurConfig
@@ -83,6 +85,7 @@ constructor(
     shadeStatusBarComponentsInteractor: ShadeStatusBarComponentsInteractor,
     val shadeComponentsViewModelFactory: QsShadeComponentsViewModel.Factory,
     val scrimViewModel: NotificationScrimViewModel,
+    brightnessMirrorShowingInteractor: BrightnessMirrorShowingInteractor,
 ) : HydratedActivatable() {
 
     /**
@@ -97,6 +100,9 @@ constructor(
                     windowRootViewBlurInteractor.isBlurCurrentlySupported.value &&
                         windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported
             )
+
+    /** Whether a slider is being dragged, so that everything else has to fade out. */
+    val isMirrorShowing: Boolean by brightnessMirrorShowingInteractor.isShowing.hydratedStateOf()
 
     val shadeMode: ShadeMode
         get() = shadeModeInteractor.shadeMode

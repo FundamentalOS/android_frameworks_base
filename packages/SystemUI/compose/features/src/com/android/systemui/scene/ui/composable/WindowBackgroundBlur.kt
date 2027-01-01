@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,9 +17,6 @@
 
 package com.android.systemui.scene.ui.composable
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -26,6 +24,7 @@ import androidx.compose.runtime.remember
 import com.android.compose.animation.scene.SceneTransitionLayoutState
 import com.android.compose.snapshot.ObserveReads
 import com.android.systemui.Flags.lockscreenBlurThrottling
+import com.android.systemui.brightness.ui.compose.animateMirrorBlurProgress
 import com.android.systemui.scene.ui.viewmodel.SceneTransitionBlurViewModel
 import com.android.systemui.shared.system.BlurUtils.isLockscreenBlurEnabled
 import com.android.systemui.shared.system.BlurUtils.isLockscreenBlurForNotificationsEnabled
@@ -38,11 +37,7 @@ fun WindowBackgroundBlur(
     layoutState: SceneTransitionLayoutState,
 ) {
     val brightnessMirrorBlurProgress by
-        animateFloatAsState(
-            targetValue = if (viewModel.isBrightnessMirrorShowing) 0f else 1f,
-            animationSpec =
-                spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioNoBouncy),
-        )
+        animateMirrorBlurProgress(viewModel.isBrightnessMirrorShowing)
 
     ObserveReads {
         val transitionState = layoutState.transitionState

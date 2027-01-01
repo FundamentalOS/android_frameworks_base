@@ -81,6 +81,7 @@ import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.Flags
 import com.android.systemui.blur.ui.composable.blur
+import com.android.systemui.brightness.ui.compose.animateMirrorContentAlpha
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.compose.modifiers.sysuiResTag
@@ -104,8 +105,8 @@ import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.Scene
 import com.android.systemui.scene.ui.composable.ShadeDimens
-import com.android.systemui.shade.ui.composable.CollapsedShadeHeader
 import com.android.systemui.shade.ui.ShadePanelColors
+import com.android.systemui.shade.ui.composable.CollapsedShadeHeader
 import com.android.systemui.shade.ui.composable.ExpandedShadeHeader
 import com.android.systemui.shade.ui.composable.ShadePanelScrim
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
@@ -152,11 +153,7 @@ constructor(
             }
         val brightnessMirrorShowing =
             viewModel.qsContainerViewModel.brightnessSliderViewModel.showMirror
-        val contentAlpha by
-            animateFloatAsState(
-                targetValue = if (brightnessMirrorShowing) 0f else 1f,
-                label = "alphaAnimationBrightnessMirrorContentHiding",
-            )
+        val contentAlpha by animateMirrorContentAlpha(brightnessMirrorShowing)
 
         LaunchedEffectWithLifecycle(key1 = Unit) {
             try {

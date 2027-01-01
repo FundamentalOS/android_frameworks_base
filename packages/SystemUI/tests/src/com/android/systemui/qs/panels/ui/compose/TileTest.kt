@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,7 +20,6 @@ package com.android.systemui.qs.panels.ui.compose
 import android.platform.test.annotations.EnableFlags
 import android.service.quicksettings.Tile.STATE_UNAVAILABLE
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -44,7 +44,6 @@ import com.android.systemui.haptics.msdl.tileHapticsViewModelFactory
 import com.android.systemui.plugins.qs.QSTile
 import com.android.systemui.qs.FakeQSTile
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.Tile
-import com.android.systemui.qs.panels.ui.viewmodel.BounceableTileViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.testKosmos
@@ -69,14 +68,6 @@ class TileTest : SysuiTestCase() {
                         tile = tile,
                         iconOnly = iconOnly,
                         squishiness = { 1f },
-                        coroutineScope = rememberCoroutineScope(),
-                        bounceableInfo =
-                            BounceableInfo(
-                                BounceableTileViewModel(),
-                                previousTile = null,
-                                nextTile = null,
-                                bounceEnd = true,
-                            ),
                         tileHapticsViewModelFactory = tileHapticsViewModelFactory,
                         detailsViewModel = null,
                     )

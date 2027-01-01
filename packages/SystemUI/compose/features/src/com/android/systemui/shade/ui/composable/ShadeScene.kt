@@ -46,6 +46,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,6 +105,7 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.Flags
 import com.android.systemui.Flags.enableShortContentOverscrollUnconditionally
 import com.android.systemui.blur.ui.composable.blur
+import com.android.systemui.brightness.ui.compose.animateMirrorContentAlpha
 import com.android.systemui.common.ui.composable.motionDriverOnCoordinates
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
@@ -144,9 +146,9 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.Scene
 import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.shade.shared.model.ShadeMode
+import com.android.systemui.shade.ui.ShadePanelColors
 import com.android.systemui.shade.ui.composable.ShadeScene.Companion.SplitShadeInternalScenes.Edit
 import com.android.systemui.shade.ui.composable.ShadeScene.Companion.SplitShadeInternalScenes.QS
-import com.android.systemui.shade.ui.ShadePanelColors
 import com.android.systemui.shade.ui.composable.ShadeScene.Companion.SplitShadeInternalScenes.transitions
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.shade.ui.viewmodel.ShadeSceneContentViewModel
@@ -370,7 +372,19 @@ private fun ContentScope.SingleShade(
 
     val shadeContainerState = remember { ContainerState() }
 
-    Box(modifier.container(shadeContainerState)) {
+    val isMirrorShowing = viewModel.isMirrorShowing
+    val contentAlpha by
+        animateContentAlphaForMirror(isMirrorShowing, notificationsPlaceholderViewModel)
+
+    Box(
+        modifier
+            .graphicsLayer {
+                alpha = contentAlpha
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }
+            .thenIf(isMirrorShowing) { Modifier.gesturesDisabled() }
+            .container(shadeContainerState)
+    ) {
         val scrollState =
             shadeSession.rememberSaveableSession(
                 saver = ScrollState.Saver,
@@ -676,6 +690,8 @@ private fun ContentScope.SingleShade(
             },
             scrollableScrim = { onContentHeightChanged, isScrimAtRest ->
                 NestedScrollingNotificationPanel(
+                    // The whole panel has one colour
+                    shouldDrawScrimBackground = false,
                     tag = "$tag.Single",
                     shadeSession = shadeSession,
                     stackScrollView = notificationStackScrollView,
@@ -690,8 +706,6 @@ private fun ContentScope.SingleShade(
                     shortContentOverscrollEffect = shortContentOverscrollEffect,
                     modifier = Modifier.padding(start = startMargin, end = endMargin),
                     allowSwipeToExpandChildren = isScrimAtRest,
-                    // The whole panel has one colour
-                    shouldDrawScrimBackground = false,
                     animatedScrimCornerRadius = { animatedScrimCornerRadius },
                     scrollableContent = {
                         Box(
@@ -758,6 +772,24 @@ private fun ContentScope.SingleShade(
                     .semantics { hideFromAccessibility() }
         )
     }
+}
+
+/** Everything fades out while a slider is dragged, also the notifications, which are views. */
+@Composable
+private fun animateContentAlphaForMirror(
+    isMirrorShowing: Boolean,
+    notificationsPlaceholderViewModel: NotificationsPlaceholderViewModel,
+): State<Float> {
+    val contentAlpha = animateMirrorContentAlpha(isMirrorShowing)
+    LaunchedEffectWithLifecycle(key1 = Unit) {
+        try {
+            snapshotFlow { contentAlpha.value }
+                .collect { notificationsPlaceholderViewModel.setAlphaForBrightnessMirror(it) }
+        } finally {
+            notificationsPlaceholderViewModel.setAlphaForBrightnessMirror(1f)
+        }
+    }
+    return contentAlpha
 }
 
 @Composable
@@ -829,22 +861,9 @@ private fun ContentScope.SplitShade(
 
     val qsDimensions = if (Flags.unifiedShadeDimensions()) ShadeDimens.QuickSettings else null
     val notifsDimensions = if (Flags.unifiedShadeDimensions()) ShadeDimens.Notifications else null
-    val brightnessMirrorShowing = qsContainerViewModel.brightnessSliderViewModel.showMirror
-
+    val brightnessMirrorShowing = viewModel.isMirrorShowing
     val contentAlpha by
-        animateFloatAsState(
-            targetValue = if (brightnessMirrorShowing) 0f else 1f,
-            label = "alphaAnimationBrightnessMirrorContentHiding",
-        )
-
-    LaunchedEffectWithLifecycle(key1 = Unit) {
-        try {
-            snapshotFlow { contentAlpha }
-                .collect { notificationsPlaceholderViewModel.setAlphaForBrightnessMirror(it) }
-        } finally {
-            notificationsPlaceholderViewModel.setAlphaForBrightnessMirror(1f)
-        }
-    }
+        animateContentAlphaForMirror(brightnessMirrorShowing, notificationsPlaceholderViewModel)
 
     Box(
         modifier =

@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -32,6 +33,9 @@ interface GridLayout {
      *
      * @param listening can be used to compose the grid but limit when tiles should be listening. It
      *   should be a function tracking a snapshot state.
+     * @param isVisible whether the tiles can be seen, which those on another page cannot even if
+     *   they are listening. Long labels move only then. It should be a function tracking a snapshot
+     *   state.
      * @param enableRevealEffect If `true`, the tiles will animate using the reveal animation.
      */
     @Composable
@@ -39,6 +43,7 @@ interface GridLayout {
         tiles: List<TileViewModel>,
         modifier: Modifier,
         listening: () -> Boolean,
+        isVisible: () -> Boolean,
         enableRevealEffect: Boolean,
     )
 

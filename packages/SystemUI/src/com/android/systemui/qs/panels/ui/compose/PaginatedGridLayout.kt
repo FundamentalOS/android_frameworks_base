@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -40,6 +41,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -58,11 +60,8 @@ import com.android.systemui.qs.panels.shared.model.LogPagerState
 import com.android.systemui.qs.panels.shared.model.QSPagerLog
 import com.android.systemui.qs.panels.shared.model.QSPagerTableLog
 import com.android.systemui.qs.panels.ui.compose.Dimensions.FooterHeight
-import com.android.systemui.qs.panels.ui.compose.Dimensions.InterPageSpacing
-import com.android.systemui.qs.panels.ui.compose.toolbar.EditModeButton
 import com.android.systemui.qs.panels.ui.viewmodel.PaginatedGridViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
-import com.android.systemui.qs.panels.ui.viewmodel.toolbar.EditModeButtonViewModel
 import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
 import javax.inject.Inject
@@ -81,6 +80,7 @@ constructor(
         tiles: List<TileViewModel>,
         modifier: Modifier,
         listening: () -> Boolean,
+        isVisible: () -> Boolean,
         enableRevealEffect: Boolean,
     ) {
         val viewModel =
@@ -120,9 +120,13 @@ constructor(
         }
 
         Column(modifier.logNestedScroll(logBuffer)) {
+            // As wide as the margin, so that the pages are cut off at the edge of the screen and
+            // the
+            // one beside the current one ends there
+            val interPageSpacing = dimensionResource(R.dimen.qs_horizontal_margin)
             val contentPaddingValue =
                 if (pages.size > 1) {
-                    InterPageSpacing
+                    interPageSpacing
                 } else {
                     0.dp
                 }
@@ -153,7 +157,7 @@ constructor(
                 // MutatorMutex locks (e.g. if a gesture is interrupted by lock/transition).
                 // This prevents the pager from getting stuck in a scrolling state (b/506608442).
                 userScrollEnabled = isAlwaysComposedContentVisible(),
-                pageSpacing = if (pages.size > 1) InterPageSpacing else 0.dp,
+                pageSpacing = if (pages.size > 1) interPageSpacing else 0.dp,
                 beyondViewportPageCount = 1,
                 verticalAlignment = Alignment.Top,
             ) { pageIndex ->
@@ -164,6 +168,7 @@ constructor(
                         tiles = page,
                         modifier = Modifier,
                         listening = listening,
+                        isVisible = { isVisible() && pagerState.settledPage == pageIndex },
                         enableRevealEffect =
                             if (TileRevealFlag.isEnabledInSingleShade && pageIndex == 0) {
                                 enableRevealEffect
@@ -177,8 +182,6 @@ constructor(
                 buildNumberViewModelFactory = viewModel.buildNumberViewModelFactory,
                 pagerState = pagerState,
                 showArrowsInPager = viewModel.showArrowsInPagerDots,
-                editButtonViewModelFactory = viewModel.editModeButtonViewModelFactory,
-                isVisible = { listening() && layoutState.isIdle() },
             )
         }
     }
@@ -186,7 +189,6 @@ constructor(
 
 private object Dimensions {
     val FooterHeight = 48.dp
-    val InterPageSpacing = 16.dp
 }
 
 @Composable
@@ -194,22 +196,14 @@ private fun ContentScope.FooterBar(
     buildNumberViewModelFactory: BuildNumberViewModel.Factory,
     pagerState: PagerState,
     showArrowsInPager: Boolean,
-    editButtonViewModelFactory: EditModeButtonViewModel.Factory,
-    isVisible: () -> Boolean = { true },
 ) {
-    val editButtonViewModel =
-        rememberViewModel(traceName = "PaginatedGridLayout-editButtonViewModel") {
-            editButtonViewModelFactory.create()
-        }
-
     // Use requiredHeight so it won't be squished if the view doesn't quite fit. As this is
     // expected to be inside a scrollable container, this should not be an issue.
     // Also, we construct the layout this way to do the following:
     // * PagerDots is centered in the row, taking as much space as it needs.
     // * On the start side, we place the BuildNumber, taking as much space as it needs, but
     //   constrained by the available space left over after PagerDots.
-    // * On the end side, we place the edit mode button, with the same constraints as for
-    //   BuildNumber (but it will usually fit, as it's just a square button).
+    // * The end side stays empty: the edit mode button is in the footer actions.
     Row(
         modifier = Modifier.requiredHeight(FooterHeight).fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -227,10 +221,7 @@ private fun ContentScope.FooterBar(
             showArrows = showArrowsInPager,
             clickToCyclePages = !showArrowsInPager,
         )
-        Row(Modifier.weight(1f)) {
-            Spacer(modifier = Modifier.weight(1f))
-            EditModeButton(viewModel = editButtonViewModel, isVisible = isVisible())
-        }
+        Spacer(modifier = Modifier.weight(1f))
     }
 }
 

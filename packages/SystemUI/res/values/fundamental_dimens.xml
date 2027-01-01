@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2027 FundamentalOS
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Beside the buttons at the bottom of the quick settings: as much as gesture navigation leaves
+         below them -->
+    <dimen name="qs_footer_actions_horizontal_margin">24dp</dimen>
+
+    <!-- Tiles. The corners of the whole grid are large, also where a small tile is. An active small
+         tile is a circle, whatever this says. -->
+    <dimen name="qs_small_tile_corner_radius">12dp</dimen>
+    <dimen name="qs_large_tile_corner_radius">28dp</dimen>
+    <dimen name="qs_slider_tile_icon_margin">15dp</dimen>
+</resources>

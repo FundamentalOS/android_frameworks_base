@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,7 +25,9 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.geometry.Offset
 import com.android.systemui.qs.panels.shared.model.SizedTile
-import com.android.systemui.qs.panels.shared.model.SizedTileImpl
+import com.android.systemui.qs.panels.shared.model.SliderTiles
+import com.android.systemui.qs.panels.shared.model.TilePacker
+import com.android.systemui.qs.panels.shared.model.sizedTile
 import com.android.systemui.qs.panels.ui.compose.selection.PlacementEvent
 import com.android.systemui.qs.panels.ui.model.GridCell
 import com.android.systemui.qs.panels.ui.model.TileGridCell
@@ -121,11 +124,11 @@ class EditTileListState(
         if (fromIndex != INVALID_INDEX) {
             val cell = _tiles[fromIndex] as TileGridCell
 
-            if (cell.isIcon == toIcon) return
+            if (cell.isIcon == toIcon || tileSpec in SliderTiles) return
 
             hapticsViewModel?.onResize()
             _tiles[fromIndex] = cell.copy(width = if (toIcon) 1 else largeTilesSpan)
-            regenerateGrid(fromIndex)
+            regenerateGrid()
         }
     }
 
@@ -139,31 +142,38 @@ class EditTileListState(
         this.dragType = dragType
     }
 
-    override fun onTargeting(target: Int, insertAfter: Boolean) {
-        val draggedTile = draggedCell ?: return
+    /**
+     * Of all the places in the order of the other tiles, take the one that brings the dragged tile
+     * nearest to the finger. This depends on nothing but the finger and the other tiles, so that
+     * the tiles cannot jump back and forth while it rests.
+     */
+    override fun onTargeting(column: Float, row: Float) {
+        val dragged = draggedCell ?: return
+        val spec = dragged.tile.tileSpec
+        val all = _tiles.filterIsInstance<TileGridCell>()
+        val others = all.filter { it.tile.tileSpec != spec }
 
-        val fromIndex = indexOf(draggedTile.tile.tileSpec)
-        if (fromIndex == target) {
-            return
+        val packer = TilePacker(columns)
+        var target = 0
+        var nearest = Float.MAX_VALUE
+        for (index in 0..others.size) {
+            val position = packer.find(dragged.width, dragged.height)
+            val x = position.column + dragged.width / 2f - column
+            val y = position.row + dragged.height / 2f - row
+            val distance = x * x + y * y
+            if (distance < nearest) {
+                nearest = distance
+                target = index
+            }
+            others.getOrNull(index)?.let { packer.place(it.width, it.height) }
         }
+        if (all.getOrNull(target)?.tile?.tileSpec == spec) return
 
-        val insertionIndex = if (insertAfter) target + 1 else target
-        val oldTiles = tileSpecs()
-        if (fromIndex != INVALID_INDEX) {
-            val cell = _tiles.removeAt(fromIndex)
-            regenerateGrid()
-            _tiles.add(insertionIndex.coerceIn(0, _tiles.size), cell)
-        } else {
-            // Add the tile with a temporary row/col which will get reassigned when
-            // regenerating spacers
-            _tiles.add(insertionIndex.coerceIn(0, _tiles.size), TileGridCell(draggedTile, 0, 0))
-        }
-
-        if (oldTiles != tileSpecs()) {
-            hapticsViewModel?.onReorder()
-        }
-
-        regenerateGrid()
+        hapticsViewModel?.onReorder()
+        // The place of the dragged tile is assigned with those of all others
+        val tiles = others.toMutableList<SizedTile<EditTileViewModel>>()
+        tiles.add(target, dragged)
+        setTiles(tiles)
     }
 
     override fun onMoved(offset: Offset) {
@@ -229,30 +239,15 @@ class EditTileListState(
     }
 
     private fun List<EditTileViewModel>.toGridCells(largeTiles: Set<TileSpec>): List<GridCell> {
-        return map {
-                SizedTileImpl(it, if (largeTiles.contains(it.tileSpec)) largeTilesSpan else 1)
-            }
-            .toGridCells(columns)
+        return map { sizedTile(it, it.tileSpec, largeTiles, largeTilesSpan) }.toGridCells(columns)
     }
 
     /** Regenerate the list of [GridCell] with their new potential rows */
-    private fun regenerateGrid() {
-        _tiles.filterIsInstance<TileGridCell>().toGridCells(columns).let {
-            _tiles.clear()
-            _tiles.addAll(it)
-        }
-    }
+    private fun regenerateGrid() = setTiles(_tiles.filterIsInstance<TileGridCell>())
 
-    /**
-     * Regenerate the list of [GridCell] with their new potential rows from [fromIndex], leaving
-     * cells before that untouched.
-     */
-    private fun regenerateGrid(fromIndex: Int) {
-        val fromRow = _tiles[fromIndex].row
-        val (pre, post) = _tiles.partition { it.row < fromRow }
-        post.filterIsInstance<TileGridCell>().toGridCells(columns, startingRow = fromRow).let {
+    private fun setTiles(tiles: List<SizedTile<EditTileViewModel>>) {
+        tiles.toGridCells(columns).let {
             _tiles.clear()
-            _tiles.addAll(pre)
             _tiles.addAll(it)
         }
     }

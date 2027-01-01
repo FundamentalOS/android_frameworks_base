@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -56,7 +57,7 @@ import dagger.multibindings.IntoSet
 import javax.inject.Named
 import javax.inject.Provider
 
-@Module
+@Module(includes = [SliderTilesModule::class])
 interface PanelsModuleBase {
 
     @Binds

@@ -727,7 +727,7 @@
     <dimen name="pull_span_min">25dp</dimen>
 
     <dimen name="qs_corner_radius">28dp</dimen>
-    <dimen name="qs_tile_margin_horizontal">8dp</dimen>
+    <dimen name="qs_tile_margin_horizontal">12dp</dimen>
     <dimen name="qs_tile_margin_vertical">@dimen/qs_tile_margin_horizontal</dimen>
     <dimen name="qs_brightness_margin_top">8dp</dimen>
     <dimen name="brightness_dialog_expanded_width">364dp</dimen>
@@ -748,10 +748,9 @@
     <dimen name="qqs_layout_padding_bottom">24dp</dimen>
     <item name="qqs_expand_clock_scale" format="float" type="dimen">2.57</item>
 
-    <!-- Most of the time it should be the same as notification_side_paddings as it's vertically
-         aligned with notifications. The exception is split shade when this value becomes
-         independent  -->
-    <dimen name="qs_horizontal_margin">@dimen/notification_side_paddings_single</dimen>
+    <!-- From the edge of the screen to the tiles; the same as to the buttons below them. The
+         exception is split shade when this value becomes independent  -->
+    <dimen name="qs_horizontal_margin">@dimen/qs_footer_actions_horizontal_margin</dimen>
 
     <!-- Most of the time it should be the same as notification_shade_content_margin_horizontal as
          it's vertically aligned with notifications. The exception is split shade when this value

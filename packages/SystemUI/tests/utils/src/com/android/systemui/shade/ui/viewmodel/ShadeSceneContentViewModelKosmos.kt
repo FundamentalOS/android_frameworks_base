@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,6 +17,7 @@
 
 package com.android.systemui.shade.ui.viewmodel
 
+import com.android.systemui.brightness.domain.interactor.brightnessMirrorShowingInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.keyguard.ui.transitions.blurConfig
 import com.android.systemui.kosmos.Kosmos
@@ -58,6 +60,7 @@ val Kosmos.shadeSceneContentViewModel: ShadeSceneContentViewModel by Fixture {
         shadeStatusBarComponentsInteractor = shadeStatusBarComponentsInteractor,
         shadeComponentsViewModelFactory = qsShadeComponentsViewModelFactory,
         scrimViewModel = notificationScrimViewModel,
+        brightnessMirrorShowingInteractor = brightnessMirrorShowingInteractor,
     )
 }
 

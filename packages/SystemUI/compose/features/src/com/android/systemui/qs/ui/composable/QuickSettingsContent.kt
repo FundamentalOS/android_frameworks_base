@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,27 +27,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.android.compose.animation.scene.ContentScope
-import com.android.compose.gesture.gesturesDisabled
-import com.android.compose.modifiers.thenIf
-import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
-import com.android.systemui.brightness.ui.compose.ContainerColors
 import com.android.systemui.common.ui.composable.motionDriverOnCoordinates
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.headline.shared.StatusBarHeadline
@@ -62,7 +56,6 @@ import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import com.android.systemui.res.R
-import kotlinx.coroutines.flow.filterNotNull
 
 @Composable
 fun ContentScope.QuickSettingsContent(
@@ -85,35 +78,6 @@ fun ContentScope.QuickSettingsContent(
         }
 
     QuickSettingsPanelLayout(
-        brightness =
-            @Composable {
-                if (viewModel.isBrightnessSliderVisible) {
-                    var isBrightnessSliderInteractable by remember { mutableStateOf(false) }
-                    LaunchedEffect(Unit) {
-                        snapshotFlow { Elements.QuickSettingsContent.currentAlpha() }
-                            .filterNotNull()
-                            .collect { isBrightnessSliderInteractable = it >= .5f }
-                    }
-                    Element(modifier = Modifier, key = Elements.BrightnessSlider) {
-                        BrightnessSliderContainer(
-                            viewModel.brightnessSliderViewModel,
-                            containerColors =
-                                ContainerColors(
-                                    Color.Transparent,
-                                    ContainerColors.defaultContainerColor,
-                                ),
-                            modifier =
-                                Modifier.padding(
-                                        vertical =
-                                            dimensionResource(id = R.dimen.qs_brightness_margin_top)
-                                    )
-                                    .thenIf(!isBrightnessSliderInteractable) {
-                                        Modifier.gesturesDisabled()
-                                    },
-                        )
-                    }
-                }
-            },
         tiles =
             @Composable {
                 var listening by remember { mutableStateOf(false) }
@@ -210,7 +174,6 @@ fun ContentScope.QuickSettingsContent(
 
 @Composable
 private fun QuickSettingsPanelLayout(
-    brightness: @Composable ColumnScope.() -> Unit,
     tiles: @Composable ColumnScope.() -> Unit,
     media: @Composable ColumnScope.() -> Unit,
     ordering: QsShadeComponentOrdering?,
@@ -224,7 +187,6 @@ private fun QuickSettingsPanelLayout(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = modifier,
         ) {
-            brightness()
             Row(
                 horizontalArrangement = spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding),
                 verticalAlignment = Alignment.CenterVertically,
@@ -240,7 +202,6 @@ private fun QuickSettingsPanelLayout(
                 ordering = ordering,
                 showMedia = showMedia,
                 media = media,
-                sliders = brightness,
                 tiles = tiles,
                 modifier = modifier,
             )
@@ -250,7 +211,6 @@ private fun QuickSettingsPanelLayout(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = modifier,
             ) {
-                brightness()
                 tiles()
                 if (showMedia) {
                     media()
@@ -265,7 +225,6 @@ fun OrderedQuickSettingsLayoutContent(
     ordering: QsShadeComponentOrdering,
     showMedia: Boolean,
     media: @Composable ColumnScope.() -> Unit,
-    sliders: @Composable ColumnScope.() -> Unit,
     tiles: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
     footerBar: (@Composable ColumnScope.() -> Unit)? = null,
@@ -284,7 +243,8 @@ fun OrderedQuickSettingsLayoutContent(
                 key(component) {
                     when (component) {
                         QsShadeComponent.MEDIA -> media()
-                        QsShadeComponent.BRIGHTNESS -> sliders()
+                        // The sliders are tiles
+                        QsShadeComponent.BRIGHTNESS -> {}
                         QsShadeComponent.TILES_GRID -> tiles()
                     }
 
@@ -305,10 +265,12 @@ fun OrderedQuickSettingsLayoutContent(
     }
 }
 
-private fun QsShadeComponent.isVisible(showMedia: Boolean): Boolean {
-    // Components are always visible except Media
-    return this != QsShadeComponent.MEDIA || showMedia
-}
+private fun QsShadeComponent.isVisible(showMedia: Boolean): Boolean =
+    when (this) {
+        QsShadeComponent.MEDIA -> showMedia
+        QsShadeComponent.BRIGHTNESS -> false
+        QsShadeComponent.TILES_GRID -> true
+    }
 
 @Composable
 fun VerticalSeparator(height: Dp) {

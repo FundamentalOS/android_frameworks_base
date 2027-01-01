@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -37,7 +38,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,7 +50,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -60,15 +59,17 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -82,7 +83,7 @@ import com.android.systemui.common.ui.compose.gestures.dragSpy
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.qs.flags.QsEditModeFocusFixes
 import com.android.systemui.qs.flags.QsEditModeHoverFixes
-import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.InactiveTileCornerRadius
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.TileCorners
 import com.android.systemui.qs.panels.ui.compose.selection.SelectionDefaults.BADGE_ANGLE_RAD
 import com.android.systemui.qs.panels.ui.compose.selection.SelectionDefaults.BadgeIconSize
 import com.android.systemui.qs.panels.ui.compose.selection.SelectionDefaults.BadgeSize
@@ -96,10 +97,12 @@ import com.android.systemui.qs.panels.ui.compose.selection.TileState.None
 import com.android.systemui.qs.panels.ui.compose.selection.TileState.Placeable
 import com.android.systemui.qs.panels.ui.compose.selection.TileState.Removable
 import com.android.systemui.qs.panels.ui.compose.selection.TileState.Selected
+import com.android.systemui.res.R
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import org.fundamentalos.ui.component.LocalPanelColors
 
 /**
  * Draws a tile decoration and handles click and drag events for them.
@@ -112,12 +115,14 @@ import kotlin.math.sin
  *
  * @param tileState the state for the tile decoration
  * @param resizingState the [ResizingState] for the tile
+ * @param corners the radii of the corners of the tile
  * @param onClick the callback when the tile decoration is clicked
  */
 @Composable
 fun InteractiveTileContainer(
     tileState: TileState,
     resizingState: ResizingState,
+    corners: () -> TileCorners,
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
     contentDescription: String? = null,
@@ -140,9 +145,9 @@ fun InteractiveTileContainer(
 
     Box(
         modifier.resizable(tileState == Selected, resizingState).selectionBorder(
-            selectionColor = MaterialTheme.colorScheme.primary,
+            selectionColor = LocalPanelColors.current.ink,
             selectionBorderWidth = SelectedBorderWidth,
-            cornerRadius = InactiveTileCornerRadius,
+            corners = corners,
         ) {
             selectionBorderAlpha
         }
@@ -210,7 +215,7 @@ fun InteractiveTileContainer(
                     Icon(
                         Icons.Default.Remove,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        tint = colorResource(R.color.qs_tile_active_icon),
                         modifier =
                             Modifier.size(size).align(Alignment.Center).graphicsLayer {
                                 this.alpha = badgeIconAlpha
@@ -225,22 +230,30 @@ fun InteractiveTileContainer(
 private fun Modifier.selectionBorder(
     selectionColor: Color,
     selectionBorderWidth: Dp,
-    cornerRadius: Dp,
+    corners: () -> TileCorners,
     selectionAlpha: () -> Float = { 0f },
 ): Modifier {
-    return drawWithContent {
-        drawContent()
-
+    return drawWithCache {
         // Draw the border on the inside of the tile
         val borderWidth = selectionBorderWidth.toPx()
-        drawRoundRect(
-            SolidColor(selectionColor),
-            cornerRadius = CornerRadius(cornerRadius.toPx()),
-            topLeft = Offset(borderWidth / 2, borderWidth / 2),
-            size = Size(size.width - borderWidth, size.height - borderWidth),
-            style = Stroke(borderWidth),
-            alpha = selectionAlpha(),
-        )
+        val outline =
+            corners()
+                .map { it - selectionBorderWidth / 2 }
+                .toShape()
+                .createOutline(
+                    Size(size.width - borderWidth, size.height - borderWidth),
+                    layoutDirection,
+                    this,
+                )
+        val stroke = Stroke(borderWidth)
+        onDrawWithContent {
+            drawContent()
+            val alpha = selectionAlpha()
+            if (alpha == 0f) return@onDrawWithContent
+            translate(borderWidth / 2, borderWidth / 2) {
+                drawOutline(outline, selectionColor, alpha = alpha, style = stroke)
+            }
+        }
     }
 }
 
@@ -279,11 +292,11 @@ fun StaticTileBadge(
     ) {
         Box(Modifier.fillMaxSize()) {
             val size = with(LocalDensity.current) { BadgeIconSize.toDp() }
-            val primaryColor = MaterialTheme.colorScheme.primary
+            val primaryColor = LocalPanelColors.current.ink
             Icon(
                 icon,
                 contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onPrimary,
+                tint = colorResource(R.color.qs_tile_active_icon),
                 modifier =
                     Modifier.size(size).align(Alignment.Center).drawBehind {
                         drawCircle(primaryColor, radius = BadgeSize.toPx() / 2)
@@ -490,7 +503,7 @@ private object SelectionDefaults {
             VisibleDecoration(
                 iconAlpha = 1f,
                 borderAlpha = 0f,
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = LocalPanelColors.current.ink,
                 size = Size(BadgeSize.toPx()),
                 rippleRadius = BadgeSize / 2,
                 angle = BADGE_ANGLE_RAD,
@@ -506,7 +519,7 @@ private object SelectionDefaults {
             VisibleDecoration(
                 iconAlpha = 0f,
                 borderAlpha = 1f,
-                color = MaterialTheme.colorScheme.primary,
+                color = LocalPanelColors.current.ink,
                 size = Size(ResizingPillWidth.toPx(), ResizingPillHeight.toPx()),
                 rippleRadius = ResizingPillRippleRadius,
                 angle = RESIZING_PILL_ANGLE_RAD,
@@ -522,7 +535,7 @@ private object SelectionDefaults {
             alpha = 0f,
             iconAlpha = 0f,
             borderAlpha = 1f,
-            color = MaterialTheme.colorScheme.primary,
+            color = LocalPanelColors.current.ink,
             size = Size.Zero,
             rippleRadius = 0.dp,
             angle = 0f,
