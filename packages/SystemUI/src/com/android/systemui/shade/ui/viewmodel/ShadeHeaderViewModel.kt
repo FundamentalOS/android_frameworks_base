@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -109,6 +110,9 @@ constructor(
         shadeDarkIconInteractor.isShadeAreaDark.hydratedStateOf(initialValue = IsAreaDark { true })
 
     val clockViewModel = clockViewModelFactory.create(AmPmStyle.Gone)
+
+    /** Month and day in the Chinese calendar, or null where it is not used. */
+    val lunarDate: String? by clockInteractor.lunarDate.hydratedStateOf(initialValue = null)
 
     /** True if there is exactly one mobile connection. */
     val isSingleCarrier: Boolean by

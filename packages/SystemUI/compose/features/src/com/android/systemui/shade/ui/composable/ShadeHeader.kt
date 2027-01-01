@@ -20,13 +20,8 @@ package com.android.systemui.shade.ui.composable
 
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
 import android.util.Log
-import android.view.ContextThemeWrapper
-import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import androidx.annotation.ColorInt
 import androidx.annotation.VisibleForTesting
@@ -41,6 +36,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -53,10 +49,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
@@ -67,8 +64,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
@@ -80,12 +75,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -95,7 +96,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementContentPicker
@@ -103,16 +104,13 @@ import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.LowestZIndexContentPicker
 import com.android.compose.animation.scene.SceneTransitionLayoutState
 import com.android.compose.animation.scene.ValueKey
-import com.android.compose.animation.scene.animateElementFloatAsState
 import com.android.compose.animation.scene.content.state.TransitionState
-import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags
 import com.android.systemui.Flags.groupedPrivacyChip
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
-import com.android.systemui.clock.ClockModernizationShadeHeader
-import com.android.systemui.clock.ui.composable.Clock
+import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.byLayoutId
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
@@ -127,19 +125,21 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.DualShadeEducationElement
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.ShadeDimens
-import com.android.systemui.shade.ui.composable.ShadeHeader.Values.ClockScale
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.statusbar.phone.StatusBarLocation
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
 import com.android.systemui.statusbar.pipeline.battery.ui.composable.BatteryWithEstimate
 import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
+import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.MobileViewLogger
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescription
 import com.android.systemui.statusbar.pipeline.mobile.ui.view.ModernShadeCarrierGroupMobileView
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconViewModelKairos
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconsViewModelKairosComposeWrapper
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.ShadeCarrierGroupMobileIconViewModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.ShadeCarrierGroupMobileIconViewModelKairos
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.composeWrapper
+import com.android.systemui.statusbar.pipeline.shared.ui.composable.SignalShape
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
 import com.android.systemui.statusbar.systemstatusicons.ui.compose.SystemStatusIcons
@@ -150,8 +150,9 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
+import org.fundamentalos.ui.component.LocalPanelColors
+import org.fundamentalos.ui.foundation.textStyle
 import platform.test.motion.compose.values.MotionTestValueKey
-import platform.test.motion.compose.values.motionTestValues
 
 object ShadeHeader {
     object Elements {
@@ -170,7 +171,8 @@ object ShadeHeader {
     }
 
     object Values {
-        val ClockScale = ValueKey("ShadeHeaderClockScale")
+        /** 0 for the time in the status bar, 1 for the large one. */
+        val ClockSize = ValueKey("ShadeHeaderClockSize")
     }
 
     object Dimensions {
@@ -179,10 +181,14 @@ object ShadeHeader {
             replaceWith = ReplaceWith("ShadeHeaderViewModel.statusBarHeightPx"),
         )
         val CollapsedHeightForTransitions = 48.dp
-        val ExpandedHeight = 120.dp
+        /** From the status bar to the end of the last line of the expanded header. */
+        private val ExpandedContentHeight = 91.dp
+        val LineHeight = 20.dp
         val ChipMinimumHeight = 24.dp
         val ChipPaddingHorizontal = 6.dp
         val ChipPaddingVertical = 2.dp
+
+        fun expandedHeight(statusBarHeight: Dp): Dp = statusBarHeight + ExpandedContentHeight
 
         val MinHorizontalPadding: Dp
             @Composable
@@ -252,9 +258,7 @@ fun ContentScope.CollapsedShadeHeader(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
-                modifier =
-                    Modifier.padding(padding)
-                        .layoutId(ShadeHeader.LayoutId.StartContent),
+                modifier = Modifier.padding(padding).layoutId(ShadeHeader.LayoutId.StartContent),
             ) {
                 if (StatusBarAgentIcon.isEnabled && agentIconViewModel != null) {
                     AgentIcon(
@@ -267,14 +271,11 @@ fun ContentScope.CollapsedShadeHeader(
                                 .sysuiResTag("collapsed_header_agent_icon"),
                     )
                 }
-                Clock(
+                ShadeHeaderClock(
                     viewModel = viewModel,
+                    color = textColor,
                     onClick = viewModel::onClockClicked,
-                    textColor = textColor,
-                    modifier =
-                        Modifier.sysuiResTag("expanded_header_clock")
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .wrapContentSize(Alignment.CenterStart),
+                    modifier = Modifier.sysuiResTag("expanded_header_clock"),
                 )
                 VariableDayDate(
                     longerDateText = viewModel.clockViewModel.dateTexts.longerDateText,
@@ -350,213 +351,221 @@ fun ContentScope.CollapsedShadeHeader(
     )
 }
 
-/** The status bar that appears above the Quick Settings scene on small screens. */
+/**
+ * The header of the Quick Settings scene on small screens. The time is right below the status bar,
+ * which stays empty. In the other lines something stands on both sides: the SIMs beside the time,
+ * the date and the status icons, and the lunar date where it is used.
+ */
 @Composable
 fun ContentScope.ExpandedShadeHeader(
     viewModel: ShadeHeaderViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val useExpandedFormat by remember { derivedStateOf { shouldUseExpandedFormat(layoutState) } }
-
     val textColor = ShadeHeader.Colors.textColor
-
     val agentIconViewModel = viewModel.agentIconViewModel.takeIf { StatusBarAgentIcon.isEnabled }
+    val statusBarHeight = with(LocalDensity.current) { viewModel.statusBarHeightPx.toDp() }
+    val density = LocalDensity.current
+    // The lines do not get higher, so there is a limit for what fits
+    val limited =
+        remember(density) { Density(density.density, density.fontScale.coerceAtMost(MaxFontScale)) }
 
-    Box(modifier = modifier.sysuiResTag(ShadeHeader.TestTags.Root)) {
-        if (viewModel.isPrivacyChipVisible) {
-            Box(
-                modifier =
-                    Modifier.height(viewModel.statusBarHeightPx.toDp(LocalContext.current).dp)
-                        .fillMaxWidth()
-            ) {
-                PrivacyChip(
-                    privacyList = viewModel.privacyItems,
-                    onClick = viewModel::onPrivacyChipClicked,
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                )
-            }
-        }
-        Column(
-            verticalArrangement = Arrangement.spacedBy(space = 16.dp, alignment = Alignment.Bottom),
-            modifier =
-                Modifier.fillMaxWidth()
-                    .defaultMinSize(minHeight = ShadeHeader.Dimensions.ExpandedHeight),
+    CompositionLocalProvider(LocalDensity provides limited) {
+        Box(
+            modifier
+                .sysuiResTag(ShadeHeader.TestTags.Root)
+                .fillMaxWidth()
+                .height(ShadeHeader.Dimensions.expandedHeight(statusBarHeight))
         ) {
-            if (Flags.shadeHeaderClockInLayout()) {
-                Layout(
-                    contents =
-                        listOf(
-                            {
-                                if (StatusBarAgentIcon.isEnabled && agentIconViewModel != null) {
-                                    AgentIcon(
-                                        viewModel = viewModel,
-                                        location = AgentIconLocation.QUICK_SETTINGS,
-                                        agentIconViewModel = agentIconViewModel,
-                                        textColor = textColor,
-                                        modifier =
-                                            Modifier.element(ShadeHeader.Elements.AgentIcon)
-                                                .sysuiResTag("expanded_header_agent_icon"),
-                                    )
-                                }
-                            },
-                            {
-                                Clock(
-                                    viewModel = viewModel,
-                                    onClick = viewModel::onClockClicked,
-                                    scale = CLOCK_SCALING_FACTOR,
-                                    textColor = textColor,
-                                    modifier =
-                                        Modifier.sysuiResTag("expanded_header_clock")
-                                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                            .wrapContentSize(Alignment.CenterStart),
-                                )
-                            },
-                            {
-                                Box(
-                                    modifier =
-                                        Modifier.element(ShadeHeader.Elements.ShadeCarrierGroup)
-                                            .fillMaxWidth()
-                                ) {
-                                    ShadeCarrierGroup(
-                                        viewModel = viewModel,
-                                        modifier = Modifier.align(Alignment.CenterEnd),
-                                    )
-                                }
-                            },
-                        ),
-                    modifier = Modifier.fillMaxWidth(),
-                ) { measurables, constraints ->
-                    val agentIconMeasurable = measurables[0].firstOrNull()
-                    val clockMeasurable = measurables[1].first()
-                    val carrierGroupMeasurable = measurables.getOrNull(2)?.firstOrNull()
-
-                    val agentIconPlaceable =
-                        agentIconMeasurable?.measure(constraints.copy(minWidth = 0))
-                    val agentIconWidth = agentIconPlaceable?.width ?: 0
-                    val spacing = if (agentIconWidth > 0) 3.dp.roundToPx() else 0
-
-                    val clockPlaceable = clockMeasurable.measure(constraints.copy(minWidth = 0))
-                    val clockActualWidth =
-                        (clockPlaceable.width * CLOCK_SCALING_FACTOR).roundToInt()
-
-                    val totalStartWidth = agentIconWidth + spacing + clockActualWidth
-
-                    val carrierGroupPlaceable =
-                        carrierGroupMeasurable?.measure(
-                            constraints.copy(
-                                minWidth = 0,
-                                maxWidth = maxOf(0, constraints.maxWidth - totalStartWidth),
-                            )
-                        )
-
-                    val height =
-                        maxOf(
-                            agentIconPlaceable?.height ?: 0,
-                            clockPlaceable.height,
-                            carrierGroupPlaceable?.height ?: 0,
-                        )
-
-                    layout(constraints.maxWidth, height) {
-                        agentIconPlaceable?.placeRelative(
-                            0,
-                            (height - agentIconPlaceable.height) / 2,
-                        )
-                        clockPlaceable.placeRelative(
-                            agentIconWidth + spacing,
-                            (height - clockPlaceable.height) / 2,
-                        )
-                        carrierGroupPlaceable?.let {
-                            it.placeRelative(
-                                constraints.maxWidth - it.width,
-                                (height - it.height) / 2,
-                            )
-                        }
-                    }
-                }
-            } else {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier =
-                            Modifier.element(ShadeHeader.Elements.ShadeCarrierGroup).fillMaxWidth()
-                    ) {
-                        ShadeCarrierGroup(
-                            viewModel = viewModel,
-                            modifier = Modifier.align(Alignment.CenterEnd).widthIn(max = 180.dp),
-                        )
-                    }
-                    if (StatusBarAgentIcon.isEnabled && agentIconViewModel != null) {
-                        // We use defaultMinSize + wrapContentSize modifiers instead of
-                        // minimumInteractiveComponentSize because of a known issue in which it
-                        // could add extra translation: ag/38908383.
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp),
-                            modifier =
-                                Modifier.sysuiResTag("expanded_header_clock")
-                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                    .wrapContentSize(Alignment.CenterStart),
-                        ) {
-                            AgentIcon(
-                                viewModel = viewModel,
-                                location = AgentIconLocation.QUICK_SETTINGS,
-                                agentIconViewModel = agentIconViewModel,
-                                textColor = textColor,
-                                modifier =
-                                    Modifier.element(ShadeHeader.Elements.AgentIcon)
-                                        .sysuiResTag("expanded_header_agent_icon"),
-                            )
-                            Clock(
-                                viewModel = viewModel,
-                                onClick = viewModel::onClockClicked,
-                                scale = CLOCK_SCALING_FACTOR,
-                                textColor = textColor,
-                                modifier = Modifier.sysuiResTag("expanded_header_clock"),
-                            )
-                        }
-                    } else {
-                        Clock(
-                            viewModel = viewModel,
-                            onClick = viewModel::onClockClicked,
-                            scale = CLOCK_SCALING_FACTOR,
-                            textColor = textColor,
-                            modifier =
-                                Modifier.sysuiResTag("expanded_header_clock")
-                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                    .wrapContentSize(Alignment.CenterStart),
-                        )
-                    }
+            if (viewModel.isPrivacyChipVisible) {
+                Box(modifier = Modifier.height(statusBarHeight).fillMaxWidth()) {
+                    PrivacyChip(
+                        privacyList = viewModel.privacyItems,
+                        onClick = viewModel::onPrivacyChipClicked,
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    )
                 }
             }
+            Box(
+                Modifier.element(ShadeHeader.Elements.ShadeCarrierGroup)
+                    .fillMaxWidth()
+                    .padding(top = statusBarHeight - 4.dp)
+            ) {
+                ShadeCarriers(viewModel, textColor, Modifier.align(Alignment.TopEnd))
+            }
+            // The digits start right below the status bar
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.element(ShadeHeader.Elements.ExpandedContent).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier.padding(top = statusBarHeight - 8.dp),
             ) {
-                VariableDayDate(
-                    longerDateText = viewModel.clockViewModel.dateTexts.longerDateText,
-                    shorterDateText = viewModel.clockViewModel.dateTexts.shorterDateText,
-                    textColor = textColor,
-                    modifier = Modifier.sysuiResTag("expanded_shade_header_day_date"),
+                if (agentIconViewModel != null) {
+                    AgentIcon(
+                        viewModel = viewModel,
+                        location = AgentIconLocation.QUICK_SETTINGS,
+                        agentIconViewModel = agentIconViewModel,
+                        textColor = textColor,
+                        modifier =
+                            Modifier.element(ShadeHeader.Elements.AgentIcon)
+                                .sysuiResTag("expanded_header_agent_icon"),
+                    )
+                }
+                ShadeHeaderClock(
+                    viewModel = viewModel,
+                    color = textColor,
+                    isLarge = true,
+                    onClick = viewModel::onClockClicked,
+                    modifier = Modifier.sysuiResTag("expanded_header_clock"),
                 )
-                ShadeHighlightChip(isClickable = false) {
-                    val paddingEnd = with(LocalDensity.current) { 3.sp.toDp() }
+            }
+            Column(
+                Modifier.element(ShadeHeader.Elements.ExpandedContent)
+                    .fillMaxWidth()
+                    .padding(top = statusBarHeight + 51.dp)
+            ) {
+                HeaderLine(
+                    viewModel.clockViewModel.dateTexts.longerDateText,
+                    textColor,
+                    Modifier.sysuiResTag("expanded_shade_header_day_date"),
+                ) {
                     StatusIcons(
                         viewModel = viewModel,
                         systemStatusIconBlocklistInteractor =
                             viewModel.expandedShadeHeaderStatusIconBlocklistInteractor,
-                        useExpandedFormat = useExpandedFormat,
+                        useExpandedFormat = false,
                         foregroundColor = textColor.toArgb(),
                         backgroundColor = ShadeHeader.Colors.inverseTextColor.toArgb(),
-                        modifier = Modifier.padding(end = paddingEnd).weight(1f, fill = false),
+                        modifier =
+                            Modifier.padding(end = with(LocalDensity.current) { 3.sp.toDp() }),
                     )
                     BatteryInfo(
                         viewModel = viewModel,
                         showIcon = true,
-                        useExpandedFormat = true,
+                        useExpandedFormat = false,
                         textColor = textColor,
                     )
                 }
+                HeaderLine(viewModel.lunarDate.orEmpty(), LocalPanelColors.current.secondary)
             }
+        }
+    }
+}
+
+private const val MaxFontScale = 1.2f
+
+/** What is at the end belongs to the text at the start: both are centred in the same line. */
+@Composable
+private fun HeaderLine(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    end: @Composable RowScope.() -> Unit = {},
+) {
+    Row(
+        Modifier.fillMaxWidth().height(ShadeHeader.Dimensions.LineHeight),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text,
+            modifier.weight(1f),
+            style = headerTextStyle(15f, color),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        // Some icons need more room above and below than there is in the line
+        Row(
+            Modifier.wrapContentHeight(unbounded = true),
+            verticalAlignment = Alignment.CenterVertically,
+            content = end,
+        )
+    }
+}
+
+/** With the whole height of the line, also for the first and the last one. */
+@Composable
+private fun headerTextStyle(size: Float, color: Color) =
+    textStyle(size, 600, color)
+        .copy(
+            lineHeight = with(LocalDensity.current) { ShadeHeader.Dimensions.LineHeight.toSp() },
+            lineHeightStyle =
+                LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+        )
+
+/** Each SIM in a line, with its own signal. */
+@Composable
+private fun ShadeCarriers(
+    viewModel: ShadeHeaderViewModel,
+    textColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    val view = LocalView.current
+    Column(
+        modifier
+            .clickable(role = Role.Button) {
+                onClickWithSound(view, "carrier name", viewModel::onShadeCarrierGroupClicked)
+            }
+            .defaultMinSize(minWidth = 48.dp)
+            .widthIn(max = 180.dp),
+        horizontalAlignment = Alignment.End,
+    ) {
+        val subIds = viewModel.mobileSubIds
+        if (subIds.isEmpty() || viewModel.isInSatelliteMode) {
+            CarrierLine(viewModel.carrierText?.toString().orEmpty(), null, null, textColor)
+        } else {
+            for (subId in subIds) {
+                key(subId) {
+                    val carrier =
+                        remember(viewModel, subId) {
+                            viewModel.mobileIconsViewModel
+                                .get()
+                                .viewModelForSub(subId, StatusBarLocation.SHADE_CARRIER_GROUP)
+                                as ShadeCarrierGroupMobileIconViewModel
+                        }
+                    val name by carrier.carrierName.collectAsStateWithLifecycle("")
+                    val signal by carrier.icon.collectAsStateWithLifecycle(null)
+                    val description by carrier.contentDescription.collectAsStateWithLifecycle(null)
+                    CarrierLine(name, signal, description, textColor)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CarrierLine(
+    name: String,
+    signal: SignalIconModel?,
+    description: MobileContentDescription?,
+    color: Color,
+) {
+    val context = LocalContext.current
+    Row(
+        Modifier.height(ShadeHeader.Dimensions.LineHeight),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            name,
+            Modifier.weight(1f, fill = false).basicMarquee(),
+            style = headerTextStyle(14f, color),
+            maxLines = 1,
+        )
+        val signalModifier =
+            Modifier.semantics {
+                description?.let { contentDescription = it.loadContentDescription(context) }
+            }
+        when (signal) {
+            is SignalIconModel.CellularTypeIconModel ->
+                SignalShape(
+                    signal,
+                    secondary = null,
+                    color = color,
+                    isFirst = false,
+                    isCrowded = false,
+                    modifier = signalModifier,
+                )
+            is SignalIconModel.Satellite ->
+                Icon(signal.icon, signalModifier.height(16.dp), tint = color)
+            null -> {}
         }
     }
 }
@@ -619,9 +628,9 @@ fun ContentScope.OverlayShadeHeader(
                         ),
                 ) {
                     if (showClock) {
-                        Clock(
+                        ShadeHeaderClock(
                             viewModel = viewModel,
-                            textColor = notificationsHighlight.foregroundColor,
+                            color = notificationsHighlight.foregroundColor,
                         )
                     }
                     VariableDayDate(
@@ -795,107 +804,6 @@ private fun CutoutAwareShadeHeader(
 @VisibleForTesting
 object ShadeHeaderMotionTestKeys {
     val Alpha = MotionTestValueKey<Float>("alpha")
-}
-
-@Composable
-private fun ContentScope.Clock(
-    viewModel: ShadeHeaderViewModel,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    scale: Float = 1f,
-    textColor: Color? = null,
-) {
-    val layoutDirection = LocalLayoutDirection.current
-    val view = LocalView.current
-
-    ElementWithValues(
-        key = ShadeHeader.Elements.Clock,
-        modifier =
-            modifier.motionTestValues {
-                ShadeHeader.Elements.Clock.currentAlpha()?.let { alpha ->
-                    alpha exportAs ShadeHeaderMotionTestKeys.Alpha
-                }
-            },
-    ) {
-        val animatedScale by animateElementFloatAsState(scale, ClockScale, canOverflow = false)
-        val clockModifier: Modifier =
-            Modifier.zIndex(1f)
-                .graphicsLayer {
-                    scaleX = animatedScale
-                    scaleY = animatedScale
-                    transformOrigin =
-                        TransformOrigin(
-                            when (layoutDirection) {
-                                LayoutDirection.Ltr -> 0f
-                                LayoutDirection.Rtl -> 1f
-                            },
-                            0.5f,
-                        )
-                }
-                .thenIf(onClick != null) {
-                    Modifier.clickable {
-                        if (onClick != null) {
-                            onClickWithSound(view, "clock", onClick)
-                        }
-                    }
-                }
-
-        content {
-            if (!ClockModernizationShadeHeader.isEnabled) {
-                AndroidView(
-                    factory = { context ->
-                        com.android.systemui.statusbar.policy
-                            .Clock(
-                                ContextThemeWrapper(
-                                    context,
-                                    R.style.Theme_SystemUI_QuickSettings_Header,
-                                ),
-                                null,
-                            )
-                            .apply {
-                                isSingleLine = true
-                                textDirection = View.TEXT_DIRECTION_LOCALE
-                                gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                                layoutParams = ViewGroup.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
-                                tag = "shadeHeaderClock"
-                                if (onClick != null) {
-                                    isClickable = true
-                                    isFocusable = true
-                                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-                                    setOnClickListener { onClickWithSound(it, "clock", onClick) }
-                                    accessibilityDelegate =
-                                        object : View.AccessibilityDelegate() {
-                                            override fun onInitializeAccessibilityNodeInfo(
-                                                host: View,
-                                                info: AccessibilityNodeInfo,
-                                            ) {
-                                                super.onInitializeAccessibilityNodeInfo(host, info)
-                                                info.className = Button::class.java.name
-                                                info.isClickable = true
-                                                info.isFocusable = true
-                                            }
-                                        }
-                                }
-                            }
-                            .also { it.setShouldApplyPadding(false) }
-                    },
-                    update = { view ->
-                        // Access clockText to force Compose to remeasure the AndroidView when the
-                        // time changes.
-                        val _clockText = viewModel.clockViewModel.clockTexts.clockText
-                        textColor?.let { view.setTextColor(it.toArgb()) }
-                    },
-                    modifier = clockModifier.defaultMinSize(minWidth = 48.dp),
-                )
-            } else {
-                Clock(
-                    clockViewModel = viewModel.clockViewModel,
-                    textColor = textColor ?: Color.Unspecified,
-                    modifier = clockModifier,
-                )
-            }
-        }
-    }
 }
 
 @Composable
@@ -1275,7 +1183,6 @@ private fun Modifier.bouncy(
 }
 
 private const val TAG = "ShadeHeader"
-private const val CLOCK_SCALING_FACTOR = 2.57f
 
 /**
  * Helper function to handle click events inside the Shade Header. It plays the standard Android

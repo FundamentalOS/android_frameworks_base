@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,7 +21,6 @@ import android.content.applicationContext
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.shade.domain.interactor.fakeShadeModeInteractor
-import com.android.systemui.shade.domain.interactor.privacyChipInteractor
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.mobileIconsInteractor
 
 val Kosmos.collapsedShadeHeaderStatusIconBlocklistInteractor by Kosmos.Fixture {
@@ -37,7 +37,6 @@ val Kosmos.expandedShadeHeaderStatusIconBlocklistInteractor by Kosmos.Fixture {
         context = applicationContext,
         scope = applicationCoroutineScope,
         mobileIconsInteractor = mobileIconsInteractor,
-        privacyChipInteractor = privacyChipInteractor,
     )
 }
 

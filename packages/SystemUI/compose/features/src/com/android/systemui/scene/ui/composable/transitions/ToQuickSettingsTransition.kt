@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,6 +18,7 @@
 package com.android.systemui.scene.ui.composable.transitions
 
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.unit.Dp
 import com.android.compose.animation.scene.Edge
 import com.android.compose.animation.scene.TransitionBuilder
 import com.android.systemui.brightness.ui.compose.BrightnessSlider
@@ -28,14 +30,14 @@ import com.android.systemui.shade.ui.composable.Shade
 import com.android.systemui.shade.ui.composable.ShadeHeader
 import kotlin.time.Duration.Companion.milliseconds
 
-fun TransitionBuilder.toQuickSettingsSceneTransition(durationScale: Double = 1.0) {
+fun TransitionBuilder.toQuickSettingsSceneTransition(
+    expandedHeaderHeight: Dp,
+    durationScale: Double = 1.0,
+) {
     spec = tween(durationMillis = (DefaultDuration * durationScale).inWholeMilliseconds.toInt())
 
     val translationY = ShadeHeader.Dimensions.CollapsedHeightForTransitions
-    translate(
-        ShadeHeader.Elements.ExpandedContent,
-        y = -(ShadeHeader.Dimensions.ExpandedHeight - translationY),
-    )
+    translate(ShadeHeader.Elements.ExpandedContent, y = -(expandedHeaderHeight - translationY))
     translate(ShadeHeader.Elements.AgentIcon, y = -translationY)
     translate(ShadeHeader.Elements.Clock, y = -translationY)
     translate(ShadeHeader.Elements.ShadeCarrierGroup, y = -translationY)
@@ -56,7 +58,7 @@ fun TransitionBuilder.toQuickSettingsSceneTransition(durationScale: Double = 1.0
     // anchoredTranslate does not support that yet.
     translate(
         Elements.QuickSettingsContent,
-        y = -ShadeHeader.Dimensions.ExpandedHeight - BrightnessSliderDimensions.Default.thumbHeight,
+        y = -expandedHeaderHeight - BrightnessSliderDimensions.Default.thumbHeight,
     )
     translate(Notifications.Elements.NotificationScrim, Edge.Top, false)
     translate(QuickSettingsScene.Companion.InternalScenes.Edit.rootElementKey, Edge.Top, true)

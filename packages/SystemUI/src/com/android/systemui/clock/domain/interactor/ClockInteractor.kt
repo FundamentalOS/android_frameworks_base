@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -40,8 +41,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import org.fundamentalos.lockscreen.part.lunarDate
 
 @SysUISingleton
 class ClockInteractor
@@ -111,6 +115,15 @@ constructor(
                 started = SharingStarted.Eagerly,
                 initialValue = createFormattedDateTexts(formatters.value, currentTime.value),
             )
+
+    /** Month and day in the Chinese calendar, or null where it is not used. */
+    val lunarDate: Flow<String?> =
+        combine(onTimeFormatChange, currentTime, currentTimeZone) { _, time, timeZone ->
+                time.toInstant().atZone(timeZone.toZoneId()).toLocalDate() to Locale.getDefault()
+            }
+            .distinctUntilChanged()
+            .map { (date, locale) -> lunarDate(date, locale)?.let { it.month + it.day } }
+            .flowOn(backgroundDispatcher)
 
     // Formats [currentTime] with the formatters from [formatters] that output the current time.
     // This function is not thread-safe because the formatters are not thread-safe.

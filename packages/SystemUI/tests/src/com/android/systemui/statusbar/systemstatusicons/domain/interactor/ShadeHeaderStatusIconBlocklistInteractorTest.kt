@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -69,5 +70,19 @@ class ShadeHeaderStatusIconBlocklistInteractorTest : SysuiTestCase() {
         runCurrent()
 
         assertThat(blockedSlots).isEmpty()
+    }
+
+    @Test
+    fun expanded_blocksMobileSlots() = testScope.runTest {
+        val blockedSlots by
+            collectLastValue(
+                kosmos.expandedShadeHeaderStatusIconBlocklistInteractor.blockedIconSlots
+            )
+
+        assertThat(blockedSlots)
+            .containsExactly(
+                context.getString(R.string.status_bar_mobile),
+                context.getString(R.string.status_bar_stacked_mobile),
+            )
     }
 }

@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -37,6 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
@@ -63,6 +67,7 @@ import com.android.compose.animation.scene.rememberMutableSceneTransitionLayoutS
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffectFactory
 import com.android.compose.snapshot.ObserveReads
 import com.android.internal.annotations.VisibleForTesting
+import com.android.internal.policy.SystemBarUtils
 import com.android.systemui.DejankUtils
 import com.android.systemui.Flags
 import com.android.systemui.Flags.blackScreenOnSceneContainerStartFix
@@ -77,6 +82,7 @@ import com.android.systemui.scene.ui.view.SceneJankMonitor
 import com.android.systemui.scene.ui.view.SceneTransitionLatencyMonitor
 import com.android.systemui.scene.ui.viewmodel.SceneContainerSwipeDetector
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
+import com.android.systemui.shade.ui.composable.ShadeHeader
 import com.android.systemui.statusbar.notification.stack.ui.viewbinder.SharedNotificationContainerBinderNotifier
 import kotlinx.coroutines.CoroutineScope
 
@@ -174,6 +180,16 @@ private fun InternalSceneContainer(
         }
 
     val resources = LocalResources.current
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val expandedHeaderHeight =
+        remember(context, density, LocalConfiguration.current) {
+            with(density) {
+                ShadeHeader.Dimensions.expandedHeight(
+                    SystemBarUtils.getStatusBarHeight(context).toDp()
+                )
+            }
+        }
     val sceneTransitions =
         remember(
             hapticFeedback,
@@ -181,6 +197,7 @@ private fun InternalSceneContainer(
             animateQsTilesViewModel,
             resources,
             viewModel.toBouncerTransitionViewModel,
+            expandedHeaderHeight,
         ) {
             transitionsBuilder.build(
                 shadeExpansionMotion,
@@ -188,6 +205,7 @@ private fun InternalSceneContainer(
                 animateQsTilesViewModel,
                 viewModel.toBouncerTransitionViewModel,
                 resources,
+                expandedHeaderHeight,
             )
         }
 

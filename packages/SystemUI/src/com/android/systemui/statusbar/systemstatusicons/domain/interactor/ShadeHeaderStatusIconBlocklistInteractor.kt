@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,12 +22,12 @@ import com.android.internal.R
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
-import com.android.systemui.shade.domain.interactor.PrivacyChipInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconsInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -77,20 +78,9 @@ sealed class ShadeHeaderStatusIconBlocklistInteractor(
         @Application context: Context,
         @Background scope: CoroutineScope,
         mobileIconsInteractor: MobileIconsInteractor,
-        privacyChipInteractor: PrivacyChipInteractor,
     ) : ShadeHeaderStatusIconBlocklistInteractor(context, scope, mobileIconsInteractor) {
 
-        override val blockedIconSlots: StateFlow<Set<String>> =
-            combine(
-                    mobileIconsInteractor.isSingleCarrier,
-                    privacyChipInteractor.privacyItems.map { it.isNotEmpty() },
-                ) { isSingleCarrier, isPrivacyChipVisible ->
-                    if (!isSingleCarrier && !isPrivacyChipVisible) {
-                        mobileSlots
-                    } else {
-                        emptySet()
-                    }
-                }
-                .stateIn(scope, SharingStarted.WhileSubscribed(), emptySet())
+        /** Every SIM has its signal beside its name there. */
+        override val blockedIconSlots: StateFlow<Set<String>> = MutableStateFlow(mobileSlots)
     }
 }

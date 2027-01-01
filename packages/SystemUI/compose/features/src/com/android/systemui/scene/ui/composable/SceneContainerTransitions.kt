@@ -1,6 +1,23 @@
+/*
+ * Copyright (C) 2027 FundamentalOS
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package com.android.systemui.scene.ui.composable
 
 import android.content.res.Resources
+import androidx.compose.ui.unit.Dp
 import com.android.compose.animation.scene.DefaultInterruptionHandler
 import com.android.compose.animation.scene.SceneTransitions
 import com.android.compose.animation.scene.TransitionKey
@@ -85,6 +102,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
         animateQsTilesViewModel: AnimateQsTilesViewModel,
         toBouncerTransitionViewModel: ToBouncerTransitionViewModel,
         resources: Resources,
+        expandedHeaderHeight: Dp,
     ): SceneTransitions {
         return transitions {
             interruptionHandler = DefaultInterruptionHandler
@@ -130,7 +148,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
                 cujTag = TAG_EXPAND,
             ) {
-                dreamToQuickSettingsTransition()
+                dreamToQuickSettingsTransition(expandedHeaderHeight)
             }
             from(
                 Scenes.Gone,
@@ -169,7 +187,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
                 cujTag = TAG_EXPAND,
             ) {
-                goneToQuickSettingsTransition()
+                goneToQuickSettingsTransition(expandedHeaderHeight)
             }
             from(
                 Scenes.Gone,
@@ -178,7 +196,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
                 cujTag = TAG_EXPAND,
             ) {
-                goneToQuickSettingsTransition(durationScale = 0.9)
+                goneToQuickSettingsTransition(expandedHeaderHeight, durationScale = 0.9)
             }
 
             from(Scenes.Lockscreen, to = Scenes.Communal) { lockscreenToCommunalUserTransition() }
@@ -233,7 +251,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
                 cujTag = TAG_EXPAND,
             ) {
-                lockscreenToQuickSettingsSceneTransition()
+                lockscreenToQuickSettingsSceneTransition(expandedHeaderHeight)
             }
             from(Scenes.Lockscreen, to = Scenes.Gone) { lockscreenToGoneTransition() }
             from(
@@ -265,7 +283,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
                 cujTag = TAG_COLLAPSE,
             ) {
-                reversed { goneToQuickSettingsTransition() }
+                reversed { goneToQuickSettingsTransition(expandedHeaderHeight) }
             }
             from(
                 Scenes.QuickSettings,
@@ -274,7 +292,9 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
                 cujTag = TAG_COLLAPSE,
             ) {
-                reversed { goneToQuickSettingsTransition(durationScale = 0.9) }
+                reversed {
+                    goneToQuickSettingsTransition(expandedHeaderHeight, durationScale = 0.9)
+                }
             }
             from(
                 Scenes.QuickSettings,
@@ -291,7 +311,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
                 cujTag = TAG_COLLAPSE,
             ) {
-                reversed { lockscreenToQuickSettingsSceneTransition() }
+                reversed { lockscreenToQuickSettingsSceneTransition(expandedHeaderHeight) }
             }
             from(
                 Scenes.QuickSettings,
@@ -309,7 +329,8 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 cujTag = TAG_COLLAPSE,
             ) {
                 quickSettingsToShadeTransition(
-                    animateQsTilesAsShared = { animateQsTilesViewModel.animateQsTiles }
+                    expandedHeaderHeight = expandedHeaderHeight,
+                    animateQsTilesAsShared = { animateQsTilesViewModel.animateQsTiles },
                 )
             }
             from(
@@ -318,7 +339,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
                 cujTag = TAG_COLLAPSE,
             ) {
-                reversed { dreamToQuickSettingsTransition() }
+                reversed { dreamToQuickSettingsTransition(expandedHeaderHeight) }
             }
 
             from(
@@ -407,7 +428,8 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 cujTag = TAG_EXPAND,
             ) {
                 shadeToQuickSettingsTransition(
-                    animateQsTilesAsShared = { animateQsTilesViewModel.animateQsTiles }
+                    expandedHeaderHeight = expandedHeaderHeight,
+                    animateQsTilesAsShared = { animateQsTilesViewModel.animateQsTiles },
                 )
             }
             from(
@@ -435,7 +457,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
                 cujTag = TAG_EXPAND,
             ) {
-                communalToQuickSettingsTransition()
+                communalToQuickSettingsTransition(expandedHeaderHeight)
             }
             from(
                 Scenes.QuickSettings,
@@ -443,7 +465,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
                 cujTag = TAG_COLLAPSE,
             ) {
-                reversed { communalToQuickSettingsTransition() }
+                reversed { communalToQuickSettingsTransition(expandedHeaderHeight) }
             }
 
             // Overlay transitions

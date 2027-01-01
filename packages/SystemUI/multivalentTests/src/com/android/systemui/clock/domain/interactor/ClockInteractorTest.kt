@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -156,6 +157,19 @@ class ClockInteractorTest : SysuiTestCase() {
         kosmos.fakeConfigurationRepository.onAnyConfigurationChange()
 
         assertThat(formattedClockTexts?.clockTextAmPmShown).isEqualTo("11:12\u202F下午")
+    }
+
+    @Test
+    fun lunarDate_onlyWhereItIsUsed() = kosmos.runTest {
+        fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
+
+        val lunarDate by collectLastValue(underTest.lunarDate)
+        assertThat(lunarDate).isNull()
+
+        Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
+        kosmos.fakeConfigurationRepository.onAnyConfigurationChange()
+
+        assertThat(lunarDate).contains("月")
     }
 
     @Test

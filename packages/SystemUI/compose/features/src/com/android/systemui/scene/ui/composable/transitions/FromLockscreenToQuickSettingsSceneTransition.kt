@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,9 +16,13 @@
  */
 package com.android.systemui.scene.ui.composable.transitions
 
+import androidx.compose.ui.unit.Dp
 import com.android.compose.animation.scene.TransitionBuilder
 
-fun TransitionBuilder.lockscreenToQuickSettingsSceneTransition(durationScale: Double = 1.0) {
+fun TransitionBuilder.lockscreenToQuickSettingsSceneTransition(
+    expandedHeaderHeight: Dp,
+    durationScale: Double = 1.0,
+) {
     lockscreenFadeOutTransition(durationScale = durationScale)
-    toQuickSettingsSceneTransition(durationScale = durationScale)
+    toQuickSettingsSceneTransition(expandedHeaderHeight, durationScale = durationScale)
 }

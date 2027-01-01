@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,11 +18,15 @@
 package com.android.systemui.scene.ui.composable.transitions
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.unit.Dp
 import com.android.compose.animation.scene.TransitionBuilder
 import com.android.systemui.communal.ui.compose.Communal
 
-fun TransitionBuilder.communalToQuickSettingsTransition(durationScale: Double = 1.0) {
-    toQuickSettingsSceneTransition(durationScale)
+fun TransitionBuilder.communalToQuickSettingsTransition(
+    expandedHeaderHeight: Dp,
+    durationScale: Double = 1.0,
+) {
+    toQuickSettingsSceneTransition(expandedHeaderHeight, durationScale)
 
     // Fade out communal
     timestampRange(easing = FastOutSlowInEasing) {
