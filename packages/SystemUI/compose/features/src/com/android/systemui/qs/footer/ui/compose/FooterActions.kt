@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,9 +19,6 @@ package com.android.systemui.qs.footer.ui.compose
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
@@ -35,7 +33,6 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,10 +51,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,18 +60,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
@@ -85,7 +76,6 @@ import com.android.compose.animation.Expandable
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.animatedBackground
-import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.theme.colorAttr
 import com.android.systemui.Flags.notificationShadeBlur
 import com.android.systemui.animation.Expandable
@@ -93,22 +83,24 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.qs.footer.domain.model.FooterTextButtonModel
 import com.android.systemui.qs.footer.ui.compose.FooterActionsDefaults.FOOTER_TEXT_FADE_DURATION_MILLIS
-import com.android.systemui.qs.footer.ui.compose.FooterActionsDefaults.FOOTER_TEXT_MINIMUM_SCALE_Y
 import com.android.systemui.qs.footer.ui.compose.FooterActionsDefaults.FooterButtonHeight
+import com.android.systemui.qs.footer.ui.compose.FooterActionsDefaults.FooterButtonSpacing
 import com.android.systemui.qs.footer.ui.viewmodel.FooterActionsButtonViewModel
 import com.android.systemui.qs.footer.ui.viewmodel.FooterActionsForegroundServicesButtonViewModel
 import com.android.systemui.qs.footer.ui.viewmodel.FooterActionsSecurityButtonViewModel
 import com.android.systemui.qs.footer.ui.viewmodel.FooterActionsViewModel
 import com.android.systemui.qs.footer.ui.viewmodel.FooterTextButtonViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TextFeedbackViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.toolbar.EditModeButtonViewModel
 import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.ui.composable.QuickSettingsTheme
 import com.android.systemui.qs.ui.compose.borderOnFocus
 import com.android.systemui.res.R
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import org.fundamentalos.ui.component.LocalPanelColors
 
 @Composable
 fun ContentScope.FooterActionsWithAnimatedVisibility(
@@ -116,6 +108,7 @@ fun ContentScope.FooterActionsWithAnimatedVisibility(
     isCustomizing: Boolean,
     customizingAnimationDuration: Int,
     modifier: Modifier = Modifier,
+    editModeButtonViewModelFactory: EditModeButtonViewModel.Factory? = null,
 ) {
     AnimatedVisibility(
         visible = !isCustomizing,
@@ -135,7 +128,10 @@ fun ContentScope.FooterActionsWithAnimatedVisibility(
             // This view has its own horizontal padding
             // TODO(b/321716470) This should use a lifecycle tied to the scene.
             Element(QuickSettings.Elements.FooterActions, Modifier) {
-                FooterActions(viewModel = viewModel)
+                FooterActions(
+                    viewModel,
+                    editModeButtonViewModelFactory = editModeButtonViewModelFactory,
+                )
             }
         }
     }
@@ -143,7 +139,11 @@ fun ContentScope.FooterActionsWithAnimatedVisibility(
 
 /** The Quick Settings footer actions row. */
 @Composable
-fun FooterActions(viewModel: FooterActionsViewModel, modifier: Modifier = Modifier) {
+fun FooterActions(
+    viewModel: FooterActionsViewModel,
+    modifier: Modifier = Modifier,
+    editModeButtonViewModelFactory: EditModeButtonViewModel.Factory? = null,
+) {
     val context = LocalContext.current
 
     // Collect alphas as soon as we are composed, even when not visible.
@@ -198,73 +198,67 @@ fun FooterActions(viewModel: FooterActionsViewModel, modifier: Modifier = Modifi
             )
         }
 
-    val horizontalPadding = dimensionResource(R.dimen.qs_content_horizontal_padding)
-    Row(
-        modifier
-            .fillMaxWidth()
-            .graphicsLayer { this.alpha = alpha }
-            .then(backgroundModifier)
-            .padding(
-                top = dimensionResource(R.dimen.qs_footer_actions_top_padding),
-                bottom = dimensionResource(R.dimen.qs_footer_actions_bottom_padding),
-                start = horizontalPadding,
-                end = horizontalPadding,
-            )
-            .layout { measurable, constraints ->
-                // All buttons have a 4dp padding to increase their touch size. To be consistent
-                // with the View implementation, we want to left-most and right-most buttons to be
-                // visually aligned with the left and right sides of this row. So we let this
-                // component be 2*4dp wider and then offset it by -4dp to the start.
-                val inset = 4.dp.roundToPx()
-                val additionalWidth = inset * 2
-                val newConstraints =
-                    if (constraints.hasBoundedWidth) {
-                        constraints.copy(maxWidth = constraints.maxWidth + additionalWidth)
-                    } else {
-                        constraints
-                    }
-                val placeable = measurable.measure(newConstraints)
-
-                val width = constraints.constrainWidth(placeable.width - additionalWidth)
-                val height = constraints.constrainHeight(placeable.height)
-                layout(width, height) { placeable.place(-inset, 0) }
-            },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CompositionLocalProvider(LocalContentColor provides contentColor) {
-            val useModifierBasedExpandable = true
-
-            // The viewModel to show, in order of priority:
-            // 1. Text feedback
-            // 2. Security
-            // 3. Foreground services
-            val textViewModel: FooterTextButtonViewModel? =
-                textFeedback as? TextFeedbackViewModel.LoadedTextFeedback
-                    ?: (security ?: foregroundServices)
-            AnimatedFooterTextButton(textViewModel, useModifierBasedExpandable, Modifier.weight(1f))
-
-            // Only add the foreground services number if text shouldn't be displayed
-            ForegroundServicesNumberButton(
-                { foregroundServices.takeIf { it?.model?.displayText == false } },
-                useModifierBasedExpandable,
-            )
-
-            IconButton(
-                { userSwitcher },
-                useModifierBasedExpandable,
-                Modifier.sysuiResTag("multi_user_switch"),
-            )
-            IconButton(
-                { settings },
-                useModifierBasedExpandable,
-                Modifier.sysuiResTag("settings_button_container"),
-            )
-            IconButton(
-                { viewModel.power },
-                useModifierBasedExpandable,
-                Modifier.sysuiResTag("pm_lite"),
-            )
+    val horizontalPadding = dimensionResource(R.dimen.qs_footer_actions_horizontal_margin)
+    val editButtonViewModel =
+        editModeButtonViewModelFactory?.let {
+            rememberViewModel(traceName = "FooterActions-editButtonViewModel") { it.create() }
         }
+    CompositionLocalProvider(LocalContentColor provides contentColor) {
+        val useModifierBasedExpandable = true
+
+        // The viewModel to show, in order of priority:
+        // 1. Text feedback
+        // 2. Security
+        // 3. Foreground services
+        val textViewModel: FooterTextButtonViewModel? =
+            textFeedback as? TextFeedbackViewModel.LoadedTextFeedback
+                ?: (security ?: foregroundServices)
+        FooterRow(
+            hasMessage = textViewModel != null,
+            height = FooterButtonHeight,
+            spacing = FooterButtonSpacing,
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .graphicsLayer { this.alpha = alpha }
+                    .then(backgroundModifier)
+                    .padding(
+                        top = dimensionResource(R.dimen.qs_footer_actions_top_padding),
+                        start = horizontalPadding,
+                        end = horizontalPadding,
+                    ),
+            edit = { state ->
+                if (editButtonViewModel?.isEditButtonVisible == true) {
+                    FooterEditButton(editButtonViewModel, state)
+                }
+            },
+            message = { state ->
+                AnimatedFooterTextButton(textViewModel, state, useModifierBasedExpandable)
+            },
+            buttons = {
+                // Only add the foreground services number if text shouldn't be displayed
+                ForegroundServicesNumberButton(
+                    { foregroundServices.takeIf { it?.model?.displayText == false } },
+                    useModifierBasedExpandable,
+                )
+
+                IconButton(
+                    { userSwitcher },
+                    useModifierBasedExpandable,
+                    Modifier.sysuiResTag("multi_user_switch"),
+                )
+                IconButton(
+                    { settings },
+                    useModifierBasedExpandable,
+                    Modifier.sysuiResTag("settings_button_container"),
+                )
+                IconButton(
+                    { viewModel.power },
+                    useModifierBasedExpandable,
+                    Modifier.sysuiResTag("pm_lite"),
+                )
+            },
+        )
     }
 }
 
@@ -277,12 +271,11 @@ fun FooterActions(viewModel: FooterActionsViewModel, modifier: Modifier = Modifi
 @Composable
 private fun AnimatedFooterTextButton(
     textViewModel: FooterTextButtonViewModel?,
+    state: FooterRowState,
     useModifierBasedExpandable: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val transition = updateTransition(textViewModel?.model)
-    val scaleY by transition.animateFloat { if (it == null) FOOTER_TEXT_MINIMUM_SCALE_Y else 1f }
-    val alpha by transition.animateFloat { if (it == null) 0f else 1f }
     val onClick: ((Expandable) -> Unit)? =
         textViewModel?.onClick?.let { onClick ->
             val context = LocalContext.current
@@ -290,18 +283,17 @@ private fun AnimatedFooterTextButton(
         }
 
     Box(
-        modifier
-            .height(FooterButtonHeight)
-            .animatedScaledHeight { scaleY }
-            .animatedWidth()
-            .graphicsLayer { this.alpha = alpha }
+        modifier.graphicsLayer {
+            // Once the edit button has made some room
+            this.alpha = ((state.messageShown - .3f) / .7f).coerceIn(0f, 1f)
+        }
     ) {
         val colors = textButtonColors()
         CircleExpandable(
             color = colors.background,
             contentColor = colors.content,
             borderStroke = colors.border,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            modifier = Modifier.fillMaxSize(),
             onClick = onClick,
             useModifierBasedImplementation = useModifierBasedExpandable,
         ) {
@@ -320,17 +312,12 @@ private fun AnimatedFooterTextButton(
                 }
             ) {
                 when (it) {
-                    is FooterTextButtonModel.FooterBasicButtonModel -> {
-                        TextButtonContent(it.icon, it.text, showChevron = onClick != null)
-                    }
-                    is FooterTextButtonModel.FooterForegroundServicesButtonModel -> {
-                        TextButtonContent(
-                            it.icon,
-                            it.text,
-                            showChevron = onClick != null,
-                            showNewDot = it.hasNewChanges,
-                        )
-                    }
+                    is FooterTextButtonModel.FooterBasicButtonModel ->
+                        FooterMessage(it.icon, it.text, state)
+                    is FooterTextButtonModel.FooterForegroundServicesButtonModel ->
+                        FooterMessage(it.icon, it.text, state) {
+                            if (it.hasNewChanges) NewChangesDot(Modifier.padding(start = 6.dp))
+                        }
                     null -> {}
                 }
             }
@@ -393,7 +380,9 @@ private fun IconButton(
         modifier = modifier,
         useModifierBasedImplementation = useModifierBasedExpandable,
     ) {
-        FooterIcon(model.icon, Modifier.size(20.dp), colors.icon)
+        Box(Modifier.size(FooterButtonHeight), contentAlignment = Alignment.Center) {
+            FooterIcon(model.icon, Modifier.size(24.dp), colors.icon)
+        }
     }
 }
 
@@ -500,128 +489,6 @@ private fun NewChangesDot(modifier: Modifier = Modifier) {
     }
 }
 
-/** A larger button with an icon, some text and an optional dot (to indicate new changes). */
-@Composable
-private fun TextButton(
-    icon: Icon,
-    text: String,
-    showNewDot: Boolean,
-    onClick: ((Expandable) -> Unit)?,
-    useModifierBasedExpandable: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val colors = textButtonColors()
-    CircleExpandable(
-        color = colors.background,
-        contentColor = colors.content,
-        borderStroke = colors.border,
-        modifier = modifier.padding(horizontal = 4.dp),
-        onClick = onClick,
-        useModifierBasedImplementation = useModifierBasedExpandable,
-    ) {
-        Row(
-            Modifier.padding(horizontal = dimensionResource(R.dimen.qs_footer_padding)),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(icon, Modifier.padding(end = 12.dp).size(20.dp), colors.content)
-
-            Text(
-                text,
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.labelLarge,
-                letterSpacing = 0.em,
-                color = colors.content,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-
-            if (showNewDot) {
-                NewChangesDot(Modifier.padding(start = 8.dp))
-            }
-
-            if (onClick != null) {
-                Icon(
-                    painterResource(com.android.internal.R.drawable.ic_chevron_end),
-                    contentDescription = null,
-                    Modifier.padding(start = 8.dp).size(20.dp),
-                    colors.content,
-                )
-            }
-        }
-    }
-}
-
-/** Content to display in the footer text button. */
-@Composable
-private fun TextButtonContent(
-    icon: Icon,
-    text: String,
-    modifier: Modifier = Modifier,
-    showNewDot: Boolean = false,
-    showChevron: Boolean = false,
-) {
-    val contentColor = textButtonColors().content
-    Row(
-        modifier.padding(horizontal = dimensionResource(R.dimen.qs_footer_padding)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, Modifier.padding(end = 12.dp).size(20.dp), contentColor)
-
-        Text(
-            text,
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.labelLarge,
-            letterSpacing = 0.em,
-            color = contentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-
-        if (showNewDot) {
-            NewChangesDot(Modifier.padding(start = 8.dp))
-        }
-
-        if (showChevron) {
-            Icon(
-                painterResource(com.android.internal.R.drawable.ic_chevron_end),
-                contentDescription = null,
-                Modifier.padding(start = 8.dp).size(20.dp),
-                contentColor,
-            )
-        }
-    }
-}
-
-/** Animate the width of this composable based on the incoming width constraints. */
-@Composable
-private fun Modifier.animatedWidth(): Modifier {
-    var targetWidth by remember { mutableIntStateOf(0) }
-    var animatable by remember { mutableStateOf<Animatable<Int, AnimationVector1D>?>(null) }
-    val scope = rememberCoroutineScope()
-    return layout { measurable, constraints ->
-        targetWidth = constraints.maxWidth
-        val anim =
-            animatable ?: Animatable(targetWidth, Int.VectorConverter).also { animatable = it }
-        if (anim.targetValue != targetWidth) {
-            scope.launch { anim.animateTo(targetWidth) }
-        }
-        val newConstraints = constraints.copy(minWidth = anim.value, maxWidth = anim.value)
-        val placeable = measurable.measure(newConstraints)
-        layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(0, 0) }
-    }
-}
-
-/** Animate the height of this composable based on [scale]. */
-private fun Modifier.animatedScaledHeight(scale: () -> Float): Modifier {
-    return layout { measurable, constraints ->
-        val newHeight = (constraints.maxHeight * scale()).roundToInt()
-        val newConstraints = constraints.copy(minHeight = newHeight, maxHeight = newHeight)
-        val placeable = measurable.measure(newConstraints)
-        // Layout using the max height to animate the expansion from the top
-        layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(0, 0) }
-    }
-}
-
 @Composable
 @ReadOnlyComposable
 private fun textButtonColors(): TextButtonColors {
@@ -647,8 +514,7 @@ private fun numberButtonColors(): TextButtonColors {
 private fun buttonColorsForModel(footerAction: FooterActionsButtonViewModel): ButtonColors {
     return if (notificationShadeBlur()) {
         when (footerAction) {
-            is FooterActionsButtonViewModel.PowerActionViewModel ->
-                FooterActionsDefaults.activeButtonColors()
+            is FooterActionsButtonViewModel.PowerActionViewModel,
             is FooterActionsButtonViewModel.SettingsActionViewModel ->
                 FooterActionsDefaults.inactiveButtonColors()
             is FooterActionsButtonViewModel.UserSwitcherViewModel ->
@@ -671,24 +537,16 @@ private data class TextButtonColors(
 )
 
 private object FooterActionsDefaults {
-    const val FOOTER_TEXT_MINIMUM_SCALE_Y = .2f
     const val FOOTER_TEXT_FADE_DURATION_MILLIS = 83
-    val FooterButtonHeight = 40.dp
-
-    @Composable
-    @ReadOnlyComposable
-    fun activeButtonColors(): ButtonColors =
-        ButtonColors(
-            icon = MaterialTheme.colorScheme.onPrimary,
-            background = MaterialTheme.colorScheme.primary,
-        )
+    val FooterButtonHeight = 50.dp
+    val FooterButtonSpacing = 12.dp
 
     @Composable
     @ReadOnlyComposable
     fun inactiveButtonColors(): ButtonColors =
         ButtonColors(
-            icon = MaterialTheme.colorScheme.onSurface,
-            background = LocalAndroidColorScheme.current.surfaceEffect1,
+            icon = LocalPanelColors.current.ink,
+            background = colorResource(R.color.shade_footer_button),
         )
 
     @Composable
@@ -696,15 +554,15 @@ private object FooterActionsDefaults {
     fun userSwitcherButtonColors(): ButtonColors =
         ButtonColors(
             icon = Color.Unspecified,
-            background = LocalAndroidColorScheme.current.surfaceEffect1,
+            background = colorResource(R.color.shade_footer_button),
         )
 
     @Composable
     @ReadOnlyComposable
     fun blurTextButtonColors(): TextButtonColors =
         TextButtonColors(
-            content = MaterialTheme.colorScheme.onSurface,
-            background = LocalAndroidColorScheme.current.surfaceEffect1,
+            content = LocalPanelColors.current.ink,
+            background = colorResource(R.color.shade_footer_button),
             border = null,
         )
 

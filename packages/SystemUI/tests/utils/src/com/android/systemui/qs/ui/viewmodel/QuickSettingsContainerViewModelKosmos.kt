@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -28,6 +29,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.editModeViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.mediaInRowInLandscapeViewModelFactory
 import com.android.systemui.qs.panels.ui.viewmodel.qsShadeComponentsViewModelFactory
 import com.android.systemui.qs.panels.ui.viewmodel.tileGridViewModelFactory
+import com.android.systemui.qs.panels.ui.viewmodel.toolbar.editModeButtonViewModelFactory
 import com.android.systemui.shade.ui.viewmodel.shadeHeaderViewModelFactory
 
 val Kosmos.quickSettingsContainerViewModelFactory by
@@ -50,6 +52,7 @@ val Kosmos.quickSettingsContainerViewModelFactory by
                     shadeComponentsViewModelFactory = qsShadeComponentsViewModelFactory,
                     scrimViewModel = notificationScrimViewModel,
                     desktopInteractor = desktopInteractor,
+                    editModeButtonViewModelFactory = editModeButtonViewModelFactory,
                 )
             }
         }

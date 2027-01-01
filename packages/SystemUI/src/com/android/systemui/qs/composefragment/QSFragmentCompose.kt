@@ -898,7 +898,11 @@ constructor(
                         Elements.FooterActions,
                         Modifier.sysuiResTag(ResIdTags.qsFooterActions),
                     ) {
-                        FooterActions(viewModel = viewModel.footerActionsViewModel)
+                        FooterActions(
+                            viewModel = viewModel.footerActionsViewModel,
+                            editModeButtonViewModelFactory =
+                                viewModel.containerViewModel.editModeButtonViewModelFactory,
+                        )
                     }
                 }
             }

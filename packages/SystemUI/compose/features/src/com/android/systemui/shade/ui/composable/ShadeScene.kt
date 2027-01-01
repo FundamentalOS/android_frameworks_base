@@ -987,6 +987,8 @@ private fun ContentScope.SplitShade(
                                             viewModel = footerActionsViewModel,
                                             isCustomizing = false,
                                             customizingAnimationDuration = 0,
+                                            editModeButtonViewModelFactory =
+                                                qsContainerViewModel.editModeButtonViewModelFactory,
                                             modifier =
                                                 Modifier.align(Alignment.CenterHorizontally)
                                                     .sysuiResTag("qs_footer_actions"),
@@ -1018,10 +1020,10 @@ private fun ContentScope.SplitShade(
                 }
 
                 ScrollingNotificationPanel(
-                    tag = "$tag.Split",
-                    shadeSession = shadeSession,
                     // The whole panel has one colour
                     shouldDrawScrimBackground = false,
+                    tag = "$tag.Split",
+                    shadeSession = shadeSession,
                     stackScrollView = notificationStackScrollView,
                     viewModel = notificationsPlaceholderViewModel,
                     jankMonitor = jankMonitor,

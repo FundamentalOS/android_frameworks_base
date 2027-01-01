@@ -500,6 +500,8 @@ private fun ContentScope.QuickSettingsContent(
                 viewModel = footerActionsViewModel,
                 isCustomizing = false,
                 customizingAnimationDuration = 0,
+                editModeButtonViewModelFactory =
+                    viewModel.qsContainerViewModel.editModeButtonViewModelFactory,
                 modifier =
                     Modifier.align(Alignment.CenterHorizontally)
                         .sysuiResTag("qs_footer_actions")
