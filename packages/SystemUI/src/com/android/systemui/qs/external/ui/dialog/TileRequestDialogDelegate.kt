@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -52,6 +53,7 @@ import com.android.systemui.qs.external.ui.viewmodel.TileRequestDialogViewModel
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.LargeStaticTile
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.SmallStaticTile
 import com.android.systemui.res.R
+import com.android.systemui.shade.ui.ShadePanelColors
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import com.android.systemui.statusbar.phone.create
@@ -80,82 +82,87 @@ constructor(
     @Composable
     private fun TileRequestDialogContent(dialog: SystemUIDialog) {
         PlatformTheme {
-            val selectedLargeFormat = remember { mutableStateOf(false) }
-            AlertDialogContent(
-                title = {
-                    if (Flags.qsSizesInTileRequestDialog()) {
-                        Text(text = stringResource(R.string.qs_tile_request_dialog_title))
-                    }
-                },
-                content = {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = spacedBy(16.dp),
-                    ) {
-                        val viewModel =
-                            rememberViewModel(traceName = "TileRequestDialog", key = tileData) {
-                                tileRequestDialogViewModelFactory.create(dialog.context, tileData)
-                            }
-
-                        val bodyResourceId =
-                            if (Flags.qsSizesInTileRequestDialog()) {
-                                R.string.qs_tile_request_dialog_text_with_size
-                            } else {
-                                R.string.qs_tile_request_dialog_text
-                            }
-                        Text(
-                            text = stringResource(bodyResourceId, tileData.appName),
-                            textAlign = TextAlign.Start,
-                        )
-
+            ShadePanelColors {
+                val selectedLargeFormat = remember { mutableStateOf(false) }
+                AlertDialogContent(
+                    title = {
                         if (Flags.qsSizesInTileRequestDialog()) {
-                            TileFormatsRow(
-                                viewModel = viewModel,
-                                selectedLargeFormat = selectedLargeFormat,
-                            )
-                        } else {
-                            LargeStaticTile(
-                                uiState = viewModel.uiState,
-                                iconProvider = viewModel.iconProvider,
-                                modifier =
-                                    Modifier.width(
-                                        dimensionResource(
-                                            id = R.dimen.qs_tile_service_request_tile_width
-                                        )
-                                    ),
-                            )
+                            Text(text = stringResource(R.string.qs_tile_request_dialog_title))
                         }
-                    }
-                },
-                positiveButton = {
-                    PlatformButton(
-                        onClick = {
-                            dialogListener.onClick(
-                                dialog,
-                                BUTTON_POSITIVE,
-                                selectedLargeFormat.value,
+                    },
+                    content = {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = spacedBy(16.dp),
+                        ) {
+                            val viewModel =
+                                rememberViewModel(traceName = "TileRequestDialog", key = tileData) {
+                                    tileRequestDialogViewModelFactory.create(
+                                        dialog.context,
+                                        tileData,
+                                    )
+                                }
+
+                            val bodyResourceId =
+                                if (Flags.qsSizesInTileRequestDialog()) {
+                                    R.string.qs_tile_request_dialog_text_with_size
+                                } else {
+                                    R.string.qs_tile_request_dialog_text
+                                }
+                            Text(
+                                text = stringResource(bodyResourceId, tileData.appName),
+                                textAlign = TextAlign.Start,
                             )
-                            dialog.dismiss()
+
+                            if (Flags.qsSizesInTileRequestDialog()) {
+                                TileFormatsRow(
+                                    viewModel = viewModel,
+                                    selectedLargeFormat = selectedLargeFormat,
+                                )
+                            } else {
+                                LargeStaticTile(
+                                    uiState = viewModel.uiState,
+                                    iconProvider = viewModel.iconProvider,
+                                    modifier =
+                                        Modifier.width(
+                                            dimensionResource(
+                                                id = R.dimen.qs_tile_service_request_tile_width
+                                            )
+                                        ),
+                                )
+                            }
                         }
-                    ) {
-                        Text(stringResource(R.string.qs_tile_request_dialog_add))
-                    }
-                },
-                negativeButton = {
-                    PlatformOutlinedButton(
-                        onClick = {
-                            dialogListener.onClick(
-                                dialog,
-                                BUTTON_NEGATIVE,
-                                selectedLargeFormat.value,
-                            )
-                            dialog.dismiss()
+                    },
+                    positiveButton = {
+                        PlatformButton(
+                            onClick = {
+                                dialogListener.onClick(
+                                    dialog,
+                                    BUTTON_POSITIVE,
+                                    selectedLargeFormat.value,
+                                )
+                                dialog.dismiss()
+                            }
+                        ) {
+                            Text(stringResource(R.string.qs_tile_request_dialog_add))
                         }
-                    ) {
-                        Text(stringResource(R.string.qs_tile_request_dialog_not_add))
-                    }
-                },
-            )
+                    },
+                    negativeButton = {
+                        PlatformOutlinedButton(
+                            onClick = {
+                                dialogListener.onClick(
+                                    dialog,
+                                    BUTTON_NEGATIVE,
+                                    selectedLargeFormat.value,
+                                )
+                                dialog.dismiss()
+                            }
+                        ) {
+                            Text(stringResource(R.string.qs_tile_request_dialog_not_add))
+                        }
+                    },
+                )
+            }
         }
     }
 
