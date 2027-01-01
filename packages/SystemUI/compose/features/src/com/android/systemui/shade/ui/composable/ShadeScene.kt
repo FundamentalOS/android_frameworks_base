@@ -690,8 +690,9 @@ private fun ContentScope.SingleShade(
             },
             scrollableScrim = { onContentHeightChanged, isScrimAtRest ->
                 NestedScrollingNotificationPanel(
-                    // The whole panel has one colour
+                    // The whole panel has one colour, but the notifications bounce on their own
                     shouldDrawScrimBackground = false,
+                    shouldApplyOverscrollEffects = true,
                     tag = "$tag.Single",
                     shadeSession = shadeSession,
                     stackScrollView = notificationStackScrollView,
@@ -1020,8 +1021,9 @@ private fun ContentScope.SplitShade(
                 }
 
                 ScrollingNotificationPanel(
-                    // The whole panel has one colour
+                    // The whole panel has one colour, but the notifications bounce on their own
                     shouldDrawScrimBackground = false,
+                    shouldApplyOverscrollEffects = true,
                     tag = "$tag.Split",
                     shadeSession = shadeSession,
                     stackScrollView = notificationStackScrollView,

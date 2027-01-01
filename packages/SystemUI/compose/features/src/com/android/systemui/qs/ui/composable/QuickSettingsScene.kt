@@ -362,6 +362,7 @@ private fun ContentScope.QuickSettingsScene(
             ScrollingNotificationPanel(
                 // The whole panel has one colour
                 shouldDrawScrimBackground = false,
+                shouldApplyOverscrollEffects = true,
                 tag = "QSScene",
                 shadeSession = shadeSession,
                 stackScrollView = notificationStackScrollView,

@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -212,6 +213,7 @@ fun ContentScope.ScrollingNotificationPanel(
     modifier: Modifier = Modifier,
     shouldFillMaxHeight: Boolean = false,
     shouldDrawScrimBackground: Boolean = true,
+    shouldApplyOverscrollEffects: Boolean = shouldDrawScrimBackground,
     useVerticalOverscrollEffect: Boolean = true,
     isActivated: Boolean = true,
     contentScrollState: ScrollState =
@@ -272,6 +274,7 @@ fun ContentScope.ScrollingNotificationPanel(
         shouldContentFillMaxSize = shouldFillMaxHeight,
         shouldScrimBackgroundFillMaxHeight = false,
         shouldDrawScrimBackground = shouldDrawScrimBackground,
+        shouldApplyOverscrollEffects = shouldApplyOverscrollEffects,
         useVerticalOverscrollEffect = useVerticalOverscrollEffect,
         isActivated = isActivated,
         contentScrollState = contentScrollState,
@@ -298,6 +301,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
     shouldContentFillMaxSize: Boolean,
     shouldScrimBackgroundFillMaxHeight: Boolean,
     shouldDrawScrimBackground: Boolean = true,
+    shouldApplyOverscrollEffects: Boolean = shouldDrawScrimBackground,
     animatedScrimCornerRadius: (() -> Dp)? = null,
     useVerticalOverscrollEffect: Boolean = true,
     isActivated: Boolean = true,
@@ -491,9 +495,9 @@ fun ContentScope.NestedScrollingNotificationPanel(
         modifier =
             modifier
                 .element(Notifications.Elements.NotificationScrim)
-                // Only apply visual effects when the background is drawn.
-                .thenIf(shouldDrawScrimBackground) {
-                    // When the background is not drawn, this tag is applied to the outer container.
+                // Usually only when the background is drawn. Else the outer container applies the
+                // visual effects and this tag.
+                .thenIf(shouldApplyOverscrollEffects) {
                     Modifier.sysuiResTag("notifications_container")
                         // Apply overscroll visuals (visuals only, no event handling):
                         .thenIf(useVerticalOverscrollEffect) {
