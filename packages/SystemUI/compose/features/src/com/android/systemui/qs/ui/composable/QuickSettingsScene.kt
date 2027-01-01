@@ -481,7 +481,12 @@ private fun ContentScope.QuickSettingsContent(
                             else ->
                                 ExpandedShadeHeader(
                                     viewModel = headerViewModel,
-                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    // As far from the edge as the tiles
+                                    modifier =
+                                        Modifier.padding(
+                                            horizontal =
+                                                dimensionResource(R.dimen.qs_horizontal_margin)
+                                        ),
                                 )
                         }
                     }
