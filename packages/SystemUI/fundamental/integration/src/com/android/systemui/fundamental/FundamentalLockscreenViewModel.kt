@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -33,11 +33,9 @@ import com.android.systemui.fundamental.entry.LockSource
 import com.android.systemui.fundamental.widgets.WidgetSource
 import com.android.systemui.keyguard.ui.viewmodel.DeviceEntryIconViewModel
 import com.android.systemui.lifecycle.HydratedActivatable
-import com.android.systemui.plugins.BcSmartspaceDataPlugin.SmartspaceTargetListener
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
-import com.android.systemui.statusbar.lockscreen.LockscreenSmartspaceController
 import com.android.systemui.statusbar.policy.domain.interactor.ZenModeInteractor
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.wallpapers.data.repository.WallpaperRepository
@@ -46,7 +44,6 @@ import dagger.assisted.AssistedInject
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -78,7 +75,6 @@ constructor(
     private val editSession: EditSession,
     private val editorHostFactory: LockscreenEditorHost.Factory,
     private val falsingManager: FalsingManager,
-    private val smartspace: LockscreenSmartspaceController,
     private val zenMode: ZenModeInteractor,
     users: SelectedUserInteractor,
     deviceEntryIconViewModel: DeviceEntryIconViewModel,
@@ -158,7 +154,6 @@ constructor(
             launch { widgetSource.run(snapshotFlow { config }) }
             launch(mainImmediate) { keepTime() }
             launch { clockSource.keepClocks() }
-            launch(mainImmediate) { keepSmartspace() }
             launch { announceDoNotDisturb() }
             launch { editStarter.run() }
             launch(mainImmediate) { keepEditor() }
@@ -194,20 +189,6 @@ constructor(
             // Otherwise Compose would look for what has changed in a message of its own. While the phone dozes it may
             // be asleep again by then, and the display would be a minute late.
             Snapshot.sendApplyNotifications()
-        }
-    }
-
-    /**
-     * The cards are not shown, but the connection only exists while somebody listens, and through it the system gets
-     * the weather for the clocks and the other users of it.
-     */
-    private suspend fun keepSmartspace() {
-        val listener = SmartspaceTargetListener {}
-        smartspace.addListener(listener)
-        try {
-            awaitCancellation()
-        } finally {
-            smartspace.removeListener(listener)
         }
     }
 
